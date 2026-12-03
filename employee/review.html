@@ -41,7 +41,7 @@
                     </div>
                     <div class="card-body">
                         <p class="small text-muted mb-3">
-                            Ensure all documents are marked as <strong>VERIFIED</strong> before advancing the application to the CTMO Inspection stage.
+                            Ensure all documentary requirements are marked as <strong>VERIFIED</strong> before advancing the application to the CTMO Inspection stage.
                         </p>
                         <button type="button" id="btnForwardInspection" class="btn btn-success w-100 fw-bold py-2">
                             All Documents Verified - Forward to Inspection
@@ -55,7 +55,7 @@
                 </div>
             </div>
 
-            <!-- Right Column: Submitted Requirements & Photos -->
+            <!-- Right Column: Submitted Requirements -->
             <div class="col-lg-6">
                 <div class="card shadow-sm">
                     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -87,8 +87,7 @@
             'CEDULA': 'Current-Year Cedula (CTC)',
             'GOVERNMENT_ID': 'Government-Issued ID',
             'COMELEC_CERT': 'COMELEC Certification',
-            'PREVIOUS_MTOP': "Copy of Previous Year's MTOP",
-            'TRICYCLE_UNIT_PHOTO': 'Tricycle Unit Photo'
+            'PREVIOUS_MTOP': "Copy of Previous Year's MTOP"
         };
 
         // Fixed display sequence so requirement cards never shuffle or jump
@@ -97,8 +96,7 @@
             'CEDULA': 2,
             'GOVERNMENT_ID': 3,
             'COMELEC_CERT': 4,
-            'PREVIOUS_MTOP': 5,
-            'TRICYCLE_UNIT_PHOTO': 6
+            'PREVIOUS_MTOP': 5
         };
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -129,7 +127,7 @@
                 .from('applications')
                 .select(`
                     id, application_number, applicant_id, transaction_type, current_status, submitted_at, remarks, previous_mtop_id,
-                    vehicles ( plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number )
+                    vehicles ( mv_file_number, plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number )
                 `)
                 .eq('id', currentAppId)
                 .single();
@@ -174,6 +172,9 @@
                 : 'N/A';
 
             const v = app.vehicles || {};
+            const plateHtml = v.plate_number
+                ? `<span class="fw-bold text-primary">${v.plate_number}</span>`
+                : `<span class="badge bg-secondary">For Registration / Pending Plate</span>`;
 
             container.innerHTML = `
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Application Ref</div><div class="col-sm-8 fw-bold">${app.application_number} <span class="badge bg-secondary ms-1">${app.transaction_type}</span></div></div>
@@ -182,7 +183,8 @@
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Contact / Email</div><div class="col-sm-8">${profile?.contact_number || 'N/A'} • ${profile?.email || 'N/A'}</div></div>
                 <div class="row mb-3"><div class="col-sm-4 text-muted">Address</div><div class="col-sm-8">${fullAddress}</div></div>
                 <hr>
-                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8 fw-bold text-primary">${v.plate_number || 'N/A'}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">MV File Number</div><div class="col-sm-8 fw-bold font-monospace text-dark">${v.mv_file_number || 'N/A'}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8">${plateHtml}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Make / Model</div><div class="col-sm-8">${v.make || ''} ${v.model || ''} ${v.year_model ? '(' + v.year_model + ')' : ''}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Unit Color</div><div class="col-sm-8">${v.color || 'Not specified'}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Engine Number</div><div class="col-sm-8 font-monospace">${v.engine_number || 'N/A'}</div></div>
@@ -202,6 +204,7 @@
                 .from('application_documents')
                 .select('id, document_type, storage_path, original_file_name, mime_type, verification_status, uploaded_at')
                 .eq('application_id', currentAppId)
+                .neq('document_type', 'TRICYCLE_UNIT_PHOTO')
                 .order('uploaded_at', { ascending: true })
                 .order('id', { ascending: true });
 
@@ -210,8 +213,10 @@
                 return;
             }
 
+            const filteredDocs = (docs || []).filter(d => d.document_type !== 'TRICYCLE_UNIT_PHOTO');
+
             // Sort deterministically by document type order, then UUID
-            currentDocuments = (docs || []).sort((a, b) => {
+            currentDocuments = filteredDocs.sort((a, b) => {
                 const orderA = DOC_ORDER[a.document_type] || 99;
                 const orderB = DOC_ORDER[b.document_type] || 99;
                 if (orderA !== orderB) return orderA - orderB;
@@ -224,8 +229,6 @@
                 container.innerHTML = `<div class="alert alert-warning mb-0">No documents found for this application.</div>`;
                 return;
             }
-
-            let photoCounter = 0;
 
             const cardsHtml = await Promise.all(currentDocuments.map(async (doc) => {
                 const { data: signedData, error: signError } = await supabase.storage
@@ -247,13 +250,7 @@
                     cardBorderClass = 'border border-danger';
                 }
 
-                if (doc.document_type === 'TRICYCLE_UNIT_PHOTO') {
-                    photoCounter += 1;
-                }
-                const titleText = doc.document_type === 'TRICYCLE_UNIT_PHOTO'
-                    ? `${doc.document_type} #${photoCounter}`
-                    : doc.document_type;
-
+                const titleText = doc.document_type;
                 const label = DOC_LABELS[doc.document_type] || doc.document_type;
                 const isImage = (doc.mime_type || '').startsWith('image/');
 

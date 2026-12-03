@@ -52,7 +52,7 @@
                 </div>
             </div>
 
-            <!-- Right Column: Submitted Documents & Photos -->
+            <!-- Right Column: Submitted Documents -->
             <div class="col-lg-6">
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -84,8 +84,7 @@
             'COMELEC_CERT': 'COMELEC Certification',
             'PREVIOUS_MTOP': "Copy of Previous Year's MTOP",
             'ORIGINAL_MTOP': 'Current / Original MTOP Certificate',
-            'DROPPING_REQUEST': 'Letter / Affidavit of Dropping Request',
-            'TRICYCLE_UNIT_PHOTO': 'Tricycle Unit Photo'
+            'DROPPING_REQUEST': 'Letter / Affidavit of Dropping Request'
         };
 
         const DOC_ORDER = {
@@ -95,8 +94,7 @@
             'CEDULA': 4,
             'GOVERNMENT_ID': 5,
             'COMELEC_CERT': 6,
-            'PREVIOUS_MTOP': 7,
-            'TRICYCLE_UNIT_PHOTO': 8
+            'PREVIOUS_MTOP': 7
         };
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -157,7 +155,7 @@
                 .select(`
                     id, application_number, applicant_id, transaction_type, current_status,
                     submitted_at, remarks, previous_mtop_id,
-                    vehicles ( plate_number, make, model, year_model, color, engine_number, chassis_number )
+                    vehicles ( mv_file_number, plate_number, make, model, year_model, color, engine_number, chassis_number )
                 `)
                 .eq('id', currentAppId)
                 .eq('applicant_id', currentUser.id)
@@ -192,6 +190,9 @@
             const v = app.vehicles || {};
             const makeModel = [v.make, v.model].filter(Boolean).join(' ') || 'N/A';
             const engineChassis = [v.engine_number, v.chassis_number].filter(Boolean).join(' / ') || 'N/A';
+            const plateHtml = v.plate_number
+                ? `<span class="fw-bold">${v.plate_number}</span>`
+                : `<span class="badge bg-secondary">For Registration / Pending Plate</span>`;
 
             container.innerHTML = `
                 <div class="row mb-2">
@@ -210,8 +211,12 @@
                 <hr class="my-3">
                 <h6 class="fw-bold text-dark mb-3">Vehicle Information</h6>
                 <div class="row mb-2">
+                    <div class="col-sm-5 text-muted">MV File Number</div>
+                    <div class="col-sm-7 fw-bold font-monospace">${v.mv_file_number || 'N/A'}</div>
+                </div>
+                <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Plate Number</div>
-                    <div class="col-sm-7 fw-bold">${v.plate_number || 'N/A'}</div>
+                    <div class="col-sm-7">${plateHtml}</div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Make / Model</div>

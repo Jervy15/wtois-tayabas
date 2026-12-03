@@ -15,6 +15,40 @@
         .kpi-card:hover {
             transform: translateY(-2px);
         }
+        .unit-thumb {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            flex-shrink: 0;
+        }
+        .unit-thumb:hover {
+            transform: scale(1.06);
+        }
+        .unit-thumb-placeholder {
+            width: 44px;
+            height: 44px;
+            border-radius: 6px;
+            border: 1px dashed #ced4da;
+            background: #f8f9fa;
+            color: #6c757d;
+            font-size: 0.65rem;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .operator-link {
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .operator-link:hover {
+            text-decoration: underline;
+        }
         .print-only-header {
             display: none;
         }
@@ -44,16 +78,23 @@
             .table {
                 font-size: 10.5px;
             }
+            .unit-thumb {
+                width: 34px;
+                height: 34px;
+            }
         }
     </style>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 no-print">
         <div class="container-fluid px-4">
-            <a class="navbar-brand fw-bold" href="dashboard.html">
-                <i class="bi bi-shield-check text-warning"></i> WTOIS LGU Staff Portal
-            </a>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <a class="navbar-brand fw-bold mb-0" href="dashboard.html">
+                    <i class="bi bi-shield-check text-warning"></i> WTOIS LGU Staff Portal
+                </a>
+                <span id="roleOfficeBadge" class="badge bg-secondary" style="display: none;"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap" id="reportNavActions">
                 <a href="dashboard.html" class="btn btn-outline-light btn-sm">← Employee Queue</a>
                 <button type="button" class="btn btn-light btn-sm fw-bold" onclick="logout()">Logout</button>
             </div>
@@ -72,8 +113,12 @@
         <!-- Page Title & Actions -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
             <div>
-                <h3 class="fw-bold mb-1 text-dark"><i class="bi bi-bar-chart-line-fill text-primary"></i> LGU Franchise Registry & Reports</h3>
-                <p class="text-muted mb-0">Consolidated Tayabas City MTOP masterlist, application pipeline, and CTO revenue records</p>
+                <h3 class="fw-bold mb-1 text-dark" id="reportPageHeading">
+                    <i class="bi bi-bar-chart-line-fill text-primary"></i> LGU Franchise Registry & Reports
+                </h3>
+                <p class="text-muted mb-0" id="reportPageSubtitle">
+                    Loading role-specific reporting workspace...
+                </p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="small text-muted me-1" id="lastRefreshedLabel"></span>
@@ -91,79 +136,33 @@
 
         <div id="pageAlert" class="alert no-print" style="display: none;"></div>
 
-        <!-- Executive KPI Summary Row -->
-        <div class="row g-3 mb-4">
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #198754;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">Active MTOPs</div>
-                        <div class="fs-3 fw-bold text-success" id="kpiActiveMtops">0</div>
-                        <div class="small text-muted">Authorized units</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #0dcaf0;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">Renewed / Historical</div>
-                        <div class="fs-3 fw-bold text-info" id="kpiRenewedMtops">0</div>
-                        <div class="small text-muted">Superseded cycles</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #ffc107;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">Expired MTOPs</div>
-                        <div class="fs-3 fw-bold text-warning" id="kpiExpiredMtops">0</div>
-                        <div class="small text-muted">Due for renewal</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #dc3545;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">Dropped MTOPs</div>
-                        <div class="fs-3 fw-bold text-danger" id="kpiDroppedMtops">0</div>
-                        <div class="small text-muted">Cancelled franchises</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #0d6efd;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">In-Process Apps</div>
-                        <div class="fs-3 fw-bold text-primary" id="kpiInProcessApps">0</div>
-                        <div class="small text-muted">Across TFRB–CMO</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: #20c997;">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-bold text-uppercase">CTO Collections</div>
-                        <div class="fs-4 fw-bold text-dark mt-1" id="kpiTotalRevenue">₱0.00</div>
-                        <div class="small text-muted" id="kpiReceiptCount">0 O.R. issued</div>
-                    </div>
-                </div>
+        <!-- Dynamic Role-Scoped KPI Summary Row -->
+        <div class="row g-3 mb-4" id="roleKpiRow">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 p-3 text-muted small">Loading report metrics...</div>
             </div>
         </div>
 
         <!-- Report Tabs -->
         <ul class="nav nav-tabs mb-3 no-print" id="reportTabs">
-            <li class="nav-item">
+            <li class="nav-item" id="navTabFranchise">
                 <button class="nav-link active fw-bold" data-tab="franchise" type="button">
-                    <i class="bi bi-card-list"></i> 1. MTOP Franchise Masterlist
+                    <i class="bi bi-card-list"></i> MTOP Franchise Masterlist
                 </button>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" id="navTabOperators">
+                <button class="nav-link fw-bold" data-tab="operators" type="button">
+                    <i class="bi bi-people-fill"></i> Operators &amp; Fleet Directory
+                </button>
+            </li>
+            <li class="nav-item" id="navTabApplications">
                 <button class="nav-link fw-bold" data-tab="applications" type="button">
-                    <i class="bi bi-folder2-open"></i> 2. Applications Pipeline Report
+                    <i class="bi bi-folder2-open"></i> <span id="tabAppsLabel">Applications Pipeline Report</span>
                 </button>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" id="navTabCollections">
                 <button class="nav-link fw-bold" data-tab="collections" type="button">
-                    <i class="bi bi-cash-coin"></i> 3. CTO Revenue & O.R. Ledger
+                    <i class="bi bi-cash-coin"></i> CTO Revenue &amp; O.R. Ledger
                 </button>
             </li>
         </ul>
@@ -174,7 +173,7 @@
                 <div class="card-body">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Search MTOP / Operator / Plate</label>
+                            <label class="form-label small fw-bold mb-1">Search MTOP / Operator / Driver / Plate</label>
                             <input type="text" id="filterMtopSearch" class="form-control form-control-sm" placeholder="e.g., TAYABAS-MTOP, Shelby, ADAW1541...">
                         </div>
                         <div class="col-md-3">
@@ -211,10 +210,10 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>MTOP Number</th>
-                                    <th>Operator Name</th>
+                                    <th id="mtopOperatorColHeader">Operator</th>
+                                    <th>Assigned Driver</th>
                                     <th>Barangay / Address</th>
-                                    <th>Tricycle Unit & Plate</th>
-                                    <th>Engine / Chassis</th>
+                                    <th>Tricycle Unit &amp; Plate</th>
                                     <th>Validity Period</th>
                                     <th>Status</th>
                                 </tr>
@@ -228,7 +227,67 @@
             </div>
         </div>
 
-        <!-- TAB 2: APPLICATIONS PIPELINE REPORT -->
+        <!-- TAB 2: OPERATORS & FLEET DIRECTORY -->
+        <div id="tab-operators" class="report-panel" style="display: none;">
+            <div class="card shadow-sm border-0 mb-3 no-print">
+                <div class="card-body">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold mb-1">Search Operator / Code / Plate / Driver</label>
+                            <input type="text" id="filterOpSearch" class="form-control form-control-sm" placeholder="Search operator name, OP code, driver name, or plate...">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold mb-1">Barangay</label>
+                            <select id="filterOpBarangay" class="form-select form-select-sm">
+                                <option value="ALL">All Barangays</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold mb-1">Fleet Filter</label>
+                            <select id="filterOpFleetType" class="form-select form-select-sm">
+                                <option value="ALL">All Operators</option>
+                                <option value="ACTIVE_UNITS">With Active Units</option>
+                                <option value="MULTI_UNIT">Multi-Unit (2+)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="button" id="btnResetOpFilters" class="btn btn-outline-secondary btn-sm">Reset Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold">Registered Franchise Operators &amp; Assigned Units</h6>
+                        <div class="small text-muted">Click any operator's name to inspect all registered tricycle units, MTOP statuses, and assigned drivers.</div>
+                    </div>
+                    <span class="badge bg-primary" id="opResultCount">0 operator(s)</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Operator Code</th>
+                                    <th>Operator Name</th>
+                                    <th>Barangay &amp; Contact</th>
+                                    <th>Registered Units</th>
+                                    <th>Assigned Drivers</th>
+                                    <th class="text-end no-print">Fleet Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="operatorsTableBody">
+                                <tr><td colspan="6" class="text-center py-4 text-muted">Loading operators directory...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: APPLICATIONS PIPELINE REPORT -->
         <div id="tab-applications" class="report-panel" style="display: none;">
             <div class="card shadow-sm border-0 mb-3 no-print">
                 <div class="card-body">
@@ -247,17 +306,9 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-bold mb-1">Current Stage / Status</label>
+                            <label class="form-label small fw-bold mb-1">Stage / Status</label>
                             <select id="filterAppStatus" class="form-select form-select-sm">
-                                <option value="ALL">All Stages</option>
-                                <option value="SUBMITTED">SUBMITTED (TFRB)</option>
-                                <option value="FOR_INSPECTION">FOR_INSPECTION (CTMO)</option>
-                                <option value="FOR_REINSPECTION">FOR_REINSPECTION (CTMO)</option>
-                                <option value="FOR_PAYMENT">FOR_PAYMENT (CTO)</option>
-                                <option value="FOR_APPROVAL">FOR_APPROVAL (CMO)</option>
-                                <option value="APPROVED">APPROVED</option>
-                                <option value="REJECTED">REJECTED</option>
-                                <option value="INSPECTION_FAILED">INSPECTION_FAILED</option>
+                                <option value="ALL">All Allowed Stages</option>
                             </select>
                         </div>
                         <div class="col-md-2">
@@ -274,7 +325,7 @@
 
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0 fw-bold">Applications Summary & Workflow Status</h6>
+                    <h6 class="mb-0 fw-bold" id="appTableHeader">Applications Summary &amp; Workflow Status</h6>
                     <span class="badge bg-primary" id="appResultCount">0 record(s)</span>
                 </div>
                 <div class="card-body p-0">
@@ -284,8 +335,8 @@
                                 <tr>
                                     <th>Reference No.</th>
                                     <th>Transaction</th>
-                                    <th>Operator</th>
-                                    <th>Plate & Unit</th>
+                                    <th id="appOperatorColHeader">Operator</th>
+                                    <th>Plate &amp; Unit</th>
                                     <th>Date Submitted</th>
                                     <th>Current Status</th>
                                     <th>Remarks</th>
@@ -300,7 +351,7 @@
             </div>
         </div>
 
-        <!-- TAB 3: CTO REVENUE & O.R. LEDGER -->
+        <!-- TAB 4: CTO REVENUE & O.R. LEDGER -->
         <div id="tab-collections" class="report-panel" style="display: none;">
             <div class="card shadow-sm border-0 mb-3 no-print">
                 <div class="card-body">
@@ -361,44 +412,232 @@
         </div>
     </div>
 
+    <!-- Inspection Photo Gallery Modal -->
+    <div class="modal fade" id="photoPreviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="photoModalTitle">CTMO Inspected Unit Photos</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body bg-dark" id="photoModalBody"></div>
+                <div class="modal-footer justify-content-between">
+                    <span class="small text-muted" id="photoModalMeta"></span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operator Fleet & Drivers Modal -->
+    <div class="modal fade" id="operatorFleetModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="opModalTitle">Operator Fleet &amp; Drivers</h5>
+                        <div class="small text-light opacity-75" id="opModalSubtitle"></div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="opModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../assets/js/supabase.js"></script>
     <script src="../assets/js/utils.js"></script>
     <script src="../assets/js/auth.js"></script>
     <script>
+        let currentUserId = '';
+        let currentRole = '';
+        let currentOffice = 'UNASSIGNED';
         let activeTab = 'franchise';
+
         let allMtops = [];
         let allApps = [];
         let allPayments = [];
+        let allVehicles = [];
+        let myActivityLogs = [];
         let profilesMap = {};
         let vehiclesMap = {};
         let appsMap = {};
+        let operatorDirectoryList = [];
+
+        let photosByAppMap = {};
+        let photosByVehicleMap = {};
+        let photosByApplicantMap = {};
+        let galleryRegistry = [];
 
         let filteredMtops = [];
+        let filteredOperators = [];
         let filteredApps = [];
         let filteredPayments = [];
+
+        const ROLE_REPORT_CONFIG = {
+            'ADMIN': {
+                badgeText: 'ADMIN REPORT',
+                badgeClass: 'badge bg-warning text-dark',
+                heading: 'System-Wide Franchise Registry & Reports',
+                subtitle: 'Consolidated Tayabas City MTOP masterlist, operator fleets, application pipeline, and CTO revenue records',
+                tabs: ['franchise', 'operators', 'applications', 'collections'],
+                defaultTab: 'franchise',
+                appStatuses: null,
+                appSectionTitle: 'All Applications Summary & Workflow Status'
+            },
+            'TFRB': {
+                badgeText: 'TFRB',
+                badgeClass: 'badge bg-info text-dark',
+                heading: 'TFRB — Documentary Verification & Operator Report',
+                subtitle: 'Submitted applications for TFRB documentary review, registered operators, and franchise reference records.',
+                tabs: ['applications', 'operators', 'franchise'],
+                defaultTab: 'applications',
+                appStatuses: ['SUBMITTED', 'REJECTED'],
+                appSectionTitle: 'TFRB Documentary Verification Report'
+            },
+            'CTMO': {
+                badgeText: 'CTMO',
+                badgeClass: 'badge bg-info text-dark',
+                heading: 'CTMO — Tricycle Unit, Operator & Inspection Report',
+                subtitle: 'Registered tricycle units, operator fleets, inspected unit photos, and CTMO inspection pipeline.',
+                tabs: ['franchise', 'operators', 'applications'],
+                defaultTab: 'franchise',
+                appStatuses: ['FOR_INSPECTION', 'FOR_REINSPECTION', 'INSPECTION_FAILED'],
+                appSectionTitle: 'CTMO Unit Inspection Pipeline Report'
+            },
+            'CTO': {
+                badgeText: 'CTO',
+                badgeClass: 'badge bg-info text-dark',
+                heading: 'CTO — Official Receipt & Franchise Fee Ledger',
+                subtitle: "City Treasurer's Office payment collections, O.R. records, operator directory, and payment queue.",
+                tabs: ['collections', 'operators', 'applications'],
+                defaultTab: 'collections',
+                appStatuses: ['FOR_PAYMENT', 'FOR_APPROVAL', 'APPROVED'],
+                appSectionTitle: 'CTO Fee Assessment & Paid Applications'
+            },
+            'CMO': {
+                badgeText: 'CMO',
+                badgeClass: 'badge bg-info text-dark',
+                heading: "CMO — Mayor's Office Franchise & Operator Report",
+                subtitle: 'Authorized MTOP masterlist, operator fleets, and executive approval records.',
+                tabs: ['franchise', 'operators', 'applications'],
+                defaultTab: 'franchise',
+                appStatuses: ['FOR_APPROVAL', 'APPROVED', 'REJECTED'],
+                appSectionTitle: "CMO Mayor's Approval Decisions Report"
+            }
+        };
+
+        const STATUS_LABELS = {
+            'SUBMITTED': 'SUBMITTED (TFRB)',
+            'FOR_INSPECTION': 'FOR_INSPECTION (CTMO)',
+            'FOR_REINSPECTION': 'FOR_REINSPECTION (CTMO)',
+            'FOR_PAYMENT': 'FOR_PAYMENT (CTO)',
+            'FOR_APPROVAL': 'FOR_APPROVAL (CMO)',
+            'APPROVED': 'APPROVED',
+            'REJECTED': 'REJECTED',
+            'INSPECTION_FAILED': 'INSPECTION_FAILED'
+        };
+
+        function getActiveRoleConfig() {
+            if (currentRole === 'ADMIN') return ROLE_REPORT_CONFIG.ADMIN;
+            return ROLE_REPORT_CONFIG[currentOffice] || ROLE_REPORT_CONFIG.TFRB;
+        }
+
+        function canViewUnitPhotos() {
+            return currentRole === 'ADMIN' || currentOffice === 'CTMO';
+        }
+
+        function escapeAttr(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
 
+            currentUserId = auth.user.id;
+            currentRole = String(auth.profile.account_type || '').toUpperCase();
+            currentOffice = String(auth.profile.assigned_office || 'UNASSIGNED').toUpperCase();
+
+            configureRoleWorkspace();
             setupTabNavigation();
             setupFilterListeners();
             await loadAllReportData();
         });
 
+        function configureRoleWorkspace() {
+            const cfg = getActiveRoleConfig();
+            const badge = document.getElementById('roleOfficeBadge');
+
+            badge.textContent = cfg.badgeText;
+            badge.className = cfg.badgeClass;
+            badge.style.display = 'inline-block';
+
+            document.getElementById('reportPageHeading').innerHTML =
+                `<i class="bi bi-bar-chart-line-fill text-primary"></i> ${cfg.heading}`;
+            document.getElementById('reportPageSubtitle').textContent = cfg.subtitle;
+            document.getElementById('appTableHeader').textContent = cfg.appSectionTitle;
+
+            const showPhotos = canViewUnitPhotos();
+            const mtopOpHdr = document.getElementById('mtopOperatorColHeader');
+            const appOpHdr = document.getElementById('appOperatorColHeader');
+            if (mtopOpHdr) {
+                mtopOpHdr.innerHTML = showPhotos ? 'Operator &amp; Inspected Unit Photos' : 'Operator';
+            }
+            if (appOpHdr) {
+                appOpHdr.innerHTML = showPhotos ? 'Operator &amp; Inspected Unit Photos' : 'Operator';
+            }
+
+            const tabMap = {
+                franchise: 'navTabFranchise',
+                operators: 'navTabOperators',
+                applications: 'navTabApplications',
+                collections: 'navTabCollections'
+            };
+            Object.entries(tabMap).forEach(([tabKey, navId]) => {
+                const el = document.getElementById(navId);
+                if (el) el.style.display = cfg.tabs.includes(tabKey) ? '' : 'none';
+            });
+
+            const statusSelect = document.getElementById('filterAppStatus');
+            const allowedStatuses = cfg.appStatuses || Object.keys(STATUS_LABELS);
+            statusSelect.innerHTML = `<option value="ALL">All Allowed Stages</option>` +
+                allowedStatuses.map(st => `<option value="${st}">${STATUS_LABELS[st] || st}</option>`).join('');
+
+            activeTab = cfg.defaultTab;
+        }
+
+        function switchToTab(tabName) {
+            const cfg = getActiveRoleConfig();
+            if (!cfg.tabs.includes(tabName)) {
+                tabName = cfg.defaultTab;
+            }
+            activeTab = tabName;
+
+            document.querySelectorAll('#reportTabs .nav-link').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+            });
+            document.querySelectorAll('.report-panel').forEach(panel => {
+                panel.style.display = panel.id === `tab-${tabName}` ? 'block' : 'none';
+            });
+        }
+
         function setupTabNavigation() {
             document.querySelectorAll('#reportTabs .nav-link').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    document.querySelectorAll('#reportTabs .nav-link').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    activeTab = btn.getAttribute('data-tab');
-
-                    document.querySelectorAll('.report-panel').forEach(panel => {
-                        panel.style.display = 'none';
-                    });
-                    document.getElementById(`tab-${activeTab}`).style.display = 'block';
+                    switchToTab(btn.getAttribute('data-tab'));
                 });
             });
+            switchToTab(activeTab);
         }
 
         function setupFilterListeners() {
@@ -411,6 +650,17 @@
                 document.getElementById('filterMtopStatus').value = 'ALL';
                 document.getElementById('filterMtopBarangay').value = 'ALL';
                 applyMtopFilters();
+            });
+
+            ['filterOpSearch', 'filterOpBarangay', 'filterOpFleetType'].forEach(id => {
+                document.getElementById(id).addEventListener('input', applyOperatorFilters);
+                document.getElementById(id).addEventListener('change', applyOperatorFilters);
+            });
+            document.getElementById('btnResetOpFilters').addEventListener('click', () => {
+                document.getElementById('filterOpSearch').value = '';
+                document.getElementById('filterOpBarangay').value = 'ALL';
+                document.getElementById('filterOpFleetType').value = 'ALL';
+                applyOperatorFilters();
             });
 
             ['filterAppSearch', 'filterAppType', 'filterAppStatus', 'filterAppDateFrom', 'filterAppDateTo'].forEach(id => {
@@ -440,11 +690,340 @@
             return full || p.email || 'Unknown Operator';
         }
 
+        function getVehicleDriverLabel(v, operatorId) {
+            if (!v) return 'Unassigned';
+            if (v.driver_full_name && v.driver_full_name.trim()) {
+                return v.driver_full_name.trim();
+            }
+            if (v.is_operator_driven !== false) {
+                return `${getOperatorFullName(operatorId)} (Operator)`;
+            }
+            return 'Unassigned';
+        }
+
+        function renderOperatorLinkHtml(operatorId) {
+            const opName = getOperatorFullName(operatorId);
+            return `<a href="javascript:void(0)" class="fw-semibold text-dark operator-link" title="Click to view all units & drivers of ${escapeAttr(opName)}" onclick="openOperatorFleetModal('${escapeAttr(operatorId)}')">${escapeAttr(opName)}</a>`;
+        }
+
         function formatCurrency(val) {
             return '₱' + Number(val || 0).toLocaleString('en-PH', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
+        }
+
+        async function resolveStoragePhotoUrl(storagePath) {
+            if (!storagePath) return '';
+            if (/^https?:\/\//i.test(storagePath) || storagePath.startsWith('data:image/')) {
+                return storagePath;
+            }
+            const cleaned = String(storagePath).replace(/^\/+/, '');
+            const { data: signed } = await supabase.storage
+                .from('application-documents')
+                .createSignedUrl(cleaned, 3600);
+            if (signed?.signedUrl) return signed.signedUrl;
+
+            const { data: pub } = supabase.storage
+                .from('application-documents')
+                .getPublicUrl(cleaned);
+            return pub?.publicUrl || '';
+        }
+
+        function pushUniquePhoto(map, key, photoItem) {
+            if (!key || !photoItem?.url) return;
+            if (!map[key]) map[key] = [];
+            if (!map[key].some(item => item.url === photoItem.url)) {
+                map[key].push(photoItem);
+            }
+        }
+
+        async function buildPhotoMapsFromDocuments(photoDocs, apps, mtops) {
+            photosByAppMap = {};
+            photosByVehicleMap = {};
+            photosByApplicantMap = {};
+
+            if (!canViewUnitPhotos()) return;
+
+            const appLookup = {};
+            for (const a of apps || []) {
+                appLookup[a.id] = a;
+            }
+
+            for (const doc of photoDocs || []) {
+                if (!doc.storage_path) continue;
+                const url = await resolveStoragePhotoUrl(doc.storage_path);
+                if (!url) continue;
+
+                const photoItem = {
+                    url,
+                    name: doc.original_file_name || 'Tricycle Unit Photo',
+                    uploadedAt: doc.uploaded_at || ''
+                };
+
+                const app = appLookup[doc.application_id];
+                if (doc.application_id) {
+                    pushUniquePhoto(photosByAppMap, doc.application_id, photoItem);
+                }
+                if (app?.vehicle_id) {
+                    pushUniquePhoto(photosByVehicleMap, app.vehicle_id, photoItem);
+                }
+                if (app?.applicant_id) {
+                    pushUniquePhoto(photosByApplicantMap, app.applicant_id, photoItem);
+                } else {
+                    const firstSeg = String(doc.storage_path).split('/')[0];
+                    if (firstSeg) {
+                        pushUniquePhoto(photosByApplicantMap, firstSeg, photoItem);
+                    }
+                }
+            }
+
+            for (const m of mtops || []) {
+                if (m.vehicle_id && !photosByVehicleMap[m.vehicle_id] && m.applicant_id && photosByApplicantMap[m.applicant_id]) {
+                    photosByVehicleMap[m.vehicle_id] = [...photosByApplicantMap[m.applicant_id]];
+                }
+            }
+        }
+
+        function getUnitPhotos({ applicationId, vehicleId, applicantId }) {
+            if (!canViewUnitPhotos()) return [];
+            if (applicationId && photosByAppMap[applicationId]?.length) return photosByAppMap[applicationId];
+            if (vehicleId && photosByVehicleMap[vehicleId]?.length) return photosByVehicleMap[vehicleId];
+            if (applicantId && photosByApplicantMap[applicantId]?.length) return photosByApplicantMap[applicantId];
+            return [];
+        }
+
+        function registerGalleryEntry(photos, titleText, metaText) {
+            const idx = galleryRegistry.length;
+            galleryRegistry.push({ photos, titleText, metaText });
+            return idx;
+        }
+
+        function renderPhotoCellHtml(photos, operatorId, titleText, metaText, subLabelIfSingle) {
+            const list = Array.isArray(photos) ? photos : [];
+            const opLinkHtml = renderOperatorLinkHtml(operatorId);
+
+            if (list.length === 0) {
+                return `
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="unit-thumb-placeholder" title="No inspection photo uploaded"><i class="bi bi-camera"></i><span>No photo</span></span>
+                        <div>
+                            <div>${opLinkHtml}</div>
+                            <div class="small text-muted">Inspection photo unavailable</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const galleryIdx = registerGalleryEntry(list, titleText, metaText);
+            const thumbsToShow = list.slice(0, 4);
+            const thumbsHtml = thumbsToShow.map((p, i) => `
+                <img src="${escapeAttr(p.url)}"
+                     alt="${escapeAttr(p.name)}"
+                     class="unit-thumb"
+                     title="Photo #${i + 1}: Click to view all ${list.length} photo(s)"
+                     onclick="openGalleryByIndex(${galleryIdx})">
+            `).join('');
+
+            const countLabel = list.length > 1
+                ? `<span class="badge bg-primary-subtle text-primary border">${list.length} photos</span>`
+                : `<span class="small text-muted">${escapeAttr(subLabelIfSingle || 'Click photo to verify')}</span>`;
+
+            return `
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1 flex-wrap">${thumbsHtml}</div>
+                    <div>
+                        <div>${opLinkHtml}</div>
+                        <div class="d-flex align-items-center gap-1 mt-1">
+                            ${countLabel}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="openGalleryByIndex(${galleryIdx})">
+                                View all
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openGalleryByIndex(idx) {
+            if (!canViewUnitPhotos()) return;
+            const entry = galleryRegistry[idx];
+            if (!entry) return;
+            openPhotoGalleryModal(entry.photos, entry.titleText, entry.metaText);
+        }
+
+        function openPhotoGalleryModal(photos, titleText, metaText) {
+            if (!canViewUnitPhotos()) return;
+            const list = Array.isArray(photos) ? photos : [];
+            const modalBody = document.getElementById('photoModalBody');
+            document.getElementById('photoModalTitle').textContent =
+                `${titleText} — ${list.length} Uploaded Photo${list.length === 1 ? '' : 's'}`;
+            document.getElementById('photoModalMeta').textContent = metaText;
+
+            const colClass = list.length === 1
+                ? 'col-12'
+                : (list.length === 2 ? 'col-12 col-md-6' : 'col-12 col-sm-6 col-lg-6');
+
+            modalBody.innerHTML = `
+                <div class="row g-3">
+                    ${list.map((p, idx) => `
+                        <div class="${colClass}">
+                            <div class="border border-secondary rounded p-2 bg-black h-100 d-flex flex-column justify-content-between">
+                                <a href="${escapeAttr(p.url)}" target="_blank" rel="noopener" class="d-block text-center">
+                                    <img src="${escapeAttr(p.url)}"
+                                         alt="${escapeAttr(p.name)}"
+                                         class="img-fluid rounded"
+                                         style="max-height: 46vh; object-fit: contain;">
+                                </a>
+                                <div class="d-flex justify-content-between align-items-center small text-light mt-2 px-1">
+                                    <span class="fw-bold">Unit Photo #${idx + 1}</span>
+                                    <span class="text-truncate ms-2 text-secondary" title="${escapeAttr(p.name)}">${escapeAttr(p.name)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            const modalEl = document.getElementById('photoPreviewModal');
+            const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            bsModal.show();
+        }
+
+        function buildOperatorDirectory(profilesList, vehiclesList, mtopsList) {
+            const opMap = {};
+
+            for (const p of profilesList || []) {
+                const role = String(p.account_type || 'CITIZEN').toUpperCase();
+                if (role !== 'CITIZEN') continue;
+                opMap[p.id] = {
+                    profile: p,
+                    units: []
+                };
+            }
+
+            const latestMtopByVehicle = {};
+            for (const m of mtopsList || []) {
+                if (m.vehicle_id && !latestMtopByVehicle[m.vehicle_id]) {
+                    latestMtopByVehicle[m.vehicle_id] = m;
+                }
+            }
+
+            for (const v of vehiclesList || []) {
+                const opId = v.applicant_id;
+                if (!opId) continue;
+                if (!opMap[opId]) {
+                    opMap[opId] = {
+                        profile: profilesMap[opId] || { id: opId, first_name: 'Unknown', last_name: 'Operator' },
+                        units: []
+                    };
+                }
+                const linkedMtop = latestMtopByVehicle[v.id] || null;
+                opMap[opId].units.push({
+                    vehicle: v,
+                    mtop: linkedMtop,
+                    driverName: getVehicleDriverLabel(v, opId)
+                });
+            }
+
+            operatorDirectoryList = Object.values(opMap).sort((a, b) =>
+                getOperatorFullName(a.profile.id).localeCompare(getOperatorFullName(b.profile.id))
+            );
+        }
+
+        function openOperatorFleetModal(operatorId) {
+            const entry = operatorDirectoryList.find(o => o.profile.id === operatorId);
+            const prof = entry?.profile || profilesMap[operatorId] || {};
+            const units = entry?.units || [];
+            const fullName = getOperatorFullName(operatorId);
+
+            document.getElementById('opModalTitle').textContent = `${fullName} (${prof.operator_code || 'OPERATOR'})`;
+            document.getElementById('opModalSubtitle').textContent =
+                `${[prof.barangay ? `Brgy. ${prof.barangay}` : '', prof.address, 'Tayabas City'].filter(Boolean).join(', ')} • Contact: ${prof.contact_number || 'N/A'}`;
+
+            const showPhotos = canViewUnitPhotos();
+            const body = document.getElementById('opModalBody');
+
+            if (units.length === 0) {
+                body.innerHTML = `<div class="alert alert-info mb-0">No tricycle units registered under this operator yet.</div>`;
+            } else {
+                body.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold text-dark">Registered Tricycle Units &amp; Assigned Drivers (${units.length})</span>
+                        <span class="badge bg-success">${units.filter(u => String(u.mtop?.status || u.vehicle.status || '').toUpperCase() === 'ACTIVE').length} Active Unit(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    ${showPhotos ? '<th>Unit Photo</th>' : ''}
+                                    <th>Plate / MV File</th>
+                                    <th>Make / Model &amp; Color</th>
+                                    <th>MTOP Number &amp; Validity</th>
+                                    <th>Assigned Driver</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${units.map(u => {
+                                    const v = u.vehicle;
+                                    const m = u.mtop;
+                                    const effectiveStatus = String(m?.status || v.status || 'PENDING').toUpperCase();
+                                    let badgeCls = 'bg-secondary';
+                                    if (effectiveStatus === 'ACTIVE') badgeCls = 'bg-success';
+                                    else if (effectiveStatus === 'RENEWED') badgeCls = 'bg-info text-dark';
+                                    else if (effectiveStatus === 'EXPIRED') badgeCls = 'bg-warning text-dark';
+                                    else if (effectiveStatus === 'DROPPED') badgeCls = 'bg-danger';
+
+                                    let photoCell = '';
+                                    if (showPhotos) {
+                                        const photos = getUnitPhotos({
+                                            applicationId: m?.source_application_id,
+                                            vehicleId: v.id,
+                                            applicantId: operatorId
+                                        });
+                                        photoCell = photos.length > 0
+                                            ? `<td><img src="${escapeAttr(photos[0].url)}" class="unit-thumb" alt="Unit" onclick="window.open('${escapeAttr(photos[0].url)}', '_blank')"></td>`
+                                            : `<td><span class="unit-thumb-placeholder"><i class="bi bi-camera"></i><span>No photo</span></span></td>`;
+                                    }
+
+                                    const driverBadge = v.is_operator_driven === false
+                                        ? `<span class="badge bg-primary-subtle text-primary border mb-1">Hired Driver</span>`
+                                        : `<span class="badge bg-secondary-subtle text-dark border mb-1">Operator-Driven</span>`;
+
+                                    return `
+                                        <tr>
+                                            ${photoCell}
+                                            <td>
+                                                <div class="fw-bold text-primary">${escapeAttr(v.plate_number || 'Pending Plate')}</div>
+                                                <div class="small text-muted font-monospace">MV: ${escapeAttr(v.mv_file_number || 'N/A')}</div>
+                                            </td>
+                                            <td>
+                                                <div>${escapeAttr([v.make, v.model, v.year_model ? `(${v.year_model})` : ''].filter(Boolean).join(' ') || 'N/A')}</div>
+                                                <div class="small text-muted">Color: ${escapeAttr(v.color || 'N/A')}</div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-bold font-monospace">${escapeAttr(m?.mtop_number || 'No MTOP Issued')}</div>
+                                                <div class="small text-muted">${m ? `${m.issue_date} to ${m.expiration_date}` : '—'}</div>
+                                            </td>
+                                            <td>
+                                                ${driverBadge}
+                                                <div class="fw-semibold">${escapeAttr(u.driverName)}</div>
+                                                ${v.driver_license_number ? `<div class="small text-muted">Lic: ${escapeAttr(v.driver_license_number)}</div>` : ''}
+                                                ${v.driver_contact_number ? `<div class="small text-muted">${escapeAttr(v.driver_contact_number)}</div>` : ''}
+                                            </td>
+                                            <td><span class="badge ${badgeCls}">${escapeAttr(effectiveStatus)}</span></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            const modalEl = document.getElementById('operatorFleetModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
 
         async function loadAllReportData() {
@@ -459,44 +1038,69 @@
             }
 
             try {
+                await supabase.rpc('sync_expired_mtops');
+
+                const cfg = getActiveRoleConfig();
+
                 const [
                     { data: mtopsData, error: mtopErr },
                     { data: appsData, error: appErr },
-                    { data: paysData, error: payErr },
-                    { data: profsData, error: profErr },
-                    { data: vehsData, error: vehsErr }
+                    { data: paysData },
+                    { data: profsData },
+                    { data: vehsData },
+                    { data: photoDocsData },
+                    { data: logsData }
                 ] = await Promise.all([
                     supabase.from('mtop_records').select('*').order('created_at', { ascending: false }),
-                    supabase.from('applications').select('*').order('submitted_at', { ascending: false }),
-                    supabase.from('payments').select('*').order('created_at', { ascending: false }),
-                    supabase.from('profiles').select('*'),
-                    supabase.from('vehicles').select('*')
+                    supabase.from('applications').select('*').neq('current_status', 'DRAFT').order('submitted_at', { ascending: false }),
+                    cfg.tabs.includes('collections')
+                        ? supabase.from('payments').select('*').order('created_at', { ascending: false })
+                        : Promise.resolve({ data: [] }),
+                    supabase.from('profiles').select('id, account_type, operator_code, first_name, middle_name, last_name, suffix, email, contact_number, barangay, address'),
+                    supabase.from('vehicles').select('*').order('created_at', { ascending: false }),
+                    canViewUnitPhotos()
+                        ? supabase
+                            .from('application_documents')
+                            .select('id, application_id, storage_path, original_file_name, uploaded_at')
+                            .eq('document_type', 'TRICYCLE_UNIT_PHOTO')
+                            .order('uploaded_at', { ascending: true })
+                        : Promise.resolve({ data: [] }),
+                    supabase.from('activity_logs').select('id, action, created_at').eq('actor_user_id', currentUserId)
                 ]);
 
                 if (mtopErr) throw mtopErr;
                 if (appErr) throw appErr;
-                if (payErr) throw payErr;
-                if (profErr) throw profErr;
-                if (vehsErr) throw vehsErr;
 
                 allMtops = mtopsData || [];
-                allApps = appsData || [];
+                const rawApps = appsData || [];
+                allApps = cfg.appStatuses
+                    ? rawApps.filter(a => cfg.appStatuses.includes(String(a.current_status || '').toUpperCase()))
+                    : rawApps;
+
                 allPayments = paysData || [];
+                allVehicles = vehsData || [];
+                myActivityLogs = logsData || [];
 
                 profilesMap = {};
                 (profsData || []).forEach(p => { profilesMap[p.id] = p; });
 
                 vehiclesMap = {};
-                (vehsData || []).forEach(v => { vehiclesMap[v.id] = v; });
+                allVehicles.forEach(v => { vehiclesMap[v.id] = v; });
 
                 appsMap = {};
-                allApps.forEach(a => { appsMap[a.id] = a; });
+                rawApps.forEach(a => { appsMap[a.id] = a; });
+
+                await buildPhotoMapsFromDocuments(photoDocsData || [], rawApps, allMtops);
+                buildOperatorDirectory(profsData || [], allVehicles, allMtops);
 
                 populateBarangayFilter();
-                updateKpiCards();
+                renderRoleKpiCards();
                 applyMtopFilters();
+                applyOperatorFilters();
                 applyAppFilters();
-                applyPayFilters();
+                if (cfg.tabs.includes('collections')) {
+                    applyPayFilters();
+                }
 
                 if (refreshedLabel) {
                     refreshedLabel.textContent = 'Updated ' + new Date().toLocaleTimeString('en-US');
@@ -504,10 +1108,10 @@
             } catch (err) {
                 console.error('Report load error:', err);
                 alertBox.className = 'alert alert-danger no-print';
-                alertBox.innerText = 'Error loading LGU report data: ' + err.message;
+                alertBox.innerText = 'Error loading LGU report data: ' + (err.message || err);
                 alertBox.style.display = 'block';
             } finally {
-                if      (refreshBtn) {
+                if (refreshBtn) {
                     refreshBtn.disabled = false;
                     refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh Data';
                 }
@@ -515,49 +1119,109 @@
         }
 
         function populateBarangayFilter() {
-            const brgySelect = document.getElementById('filterMtopBarangay');
-            const currentVal = brgySelect.value;
             const brgySet = new Set();
-
             Object.values(profilesMap).forEach(p => {
-                if (p.barangay && p.barangay.trim()) {
+                if (p && p.barangay && p.barangay.trim()) {
                     brgySet.add(p.barangay.trim().toUpperCase());
                 }
             });
-
             const sortedBrgys = Array.from(brgySet).sort();
-            brgySelect.innerHTML = `<option value="ALL">All Barangays</option>` +
+            const optionsHtml = `<option value="ALL">All Barangays</option>` +
                 sortedBrgys.map(b => `<option value="${b}">${b}</option>`).join('');
 
-            if (sortedBrgys.includes(currentVal)) {
-                brgySelect.value = currentVal;
-            }
+            ['filterMtopBarangay', 'filterOpBarangay'].forEach(selectId => {
+                const el = document.getElementById(selectId);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = optionsHtml;
+                if (sortedBrgys.includes(prev)) el.value = prev;
+            });
         }
 
-        function updateKpiCards() {
+        function renderRoleKpiCards() {
+            const row = document.getElementById('roleKpiRow');
             const activeCount = allMtops.filter(m => (m.status || '').toUpperCase() === 'ACTIVE').length;
             const renewedCount = allMtops.filter(m => (m.status || '').toUpperCase() === 'RENEWED').length;
             const expiredCount = allMtops.filter(m => (m.status || '').toUpperCase() === 'EXPIRED').length;
             const droppedCount = allMtops.filter(m => (m.status || '').toUpperCase() === 'DROPPED').length;
 
-            const terminal = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED'];
-            const inProcessCount = allApps.filter(a => !terminal.includes((a.current_status || '').toUpperCase())).length;
+            let cards = [];
 
-            const totalRev = allPayments.reduce((sum, p) => {
-                const amt = Number(p.amount ?? p.amount_paid ?? p.total_amount ?? 0);
-                return sum + (isNaN(amt) ? 0 : amt);
-            }, 0);
+            if (currentRole === 'ADMIN') {
+                const terminal = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED', 'DRAFT'];
+                const inProcessCount = allApps.filter(a => !terminal.includes((a.current_status || '').toUpperCase())).length;
+                const totalRev = allPayments.reduce((sum, p) => sum + Number(p.amount ?? p.amount_paid ?? 0), 0);
 
-            document.getElementById('kpiActiveMtops').textContent = activeCount;
-            document.getElementById('kpiRenewedMtops').textContent = renewedCount;
-            document.getElementById('kpiExpiredMtops').textContent = expiredCount;
-            document.getElementById('kpiDroppedMtops').textContent = droppedCount;
-            document.getElementById('kpiInProcessApps').textContent = inProcessCount;
-            document.getElementById('kpiTotalRevenue').textContent = formatCurrency(totalRev);
-            document.getElementById('kpiReceiptCount').textContent = `${allPayments.length} O.R. issued`;
+                cards = [
+                    { title: 'Active MTOPs', value: activeCount, sub: 'Authorized units', color: '#198754', textClass: 'text-success' },
+                    { title: 'Renewed / Historical', value: renewedCount, sub: 'Superseded cycles', color: '#0dcaf0', textClass: 'text-info' },
+                    { title: 'Expired MTOPs', value: expiredCount, sub: 'Due for renewal', color: '#ffc107', textClass: 'text-warning' },
+                    { title: 'Dropped MTOPs', value: droppedCount, sub: 'Cancelled franchises', color: '#dc3545', textClass: 'text-danger' },
+                    { title: 'In-Process Apps', value: inProcessCount, sub: 'Across TFRB–CMO', color: '#0d6efd', textClass: 'text-primary' },
+                    { title: 'CTO Collections', value: formatCurrency(totalRev), sub: `${allPayments.length} O.R. issued`, color: '#20c997', textClass: 'text-dark' }
+                ];
+            } else if (currentOffice === 'TFRB') {
+                const submitted = allApps.filter(a => a.current_status === 'SUBMITTED');
+                const newCount = submitted.filter(a => a.transaction_type === 'NEW').length;
+                const renDrpCount = submitted.filter(a => ['RENEWAL', 'DROPPING'].includes(a.transaction_type)).length;
+
+                cards = [
+                    { title: 'Pending Doc Review', value: submitted.length, sub: 'Awaiting TFRB verification', color: '#0d6efd', textClass: 'text-primary' },
+                    { title: 'New MTOP Requests', value: newCount, sub: 'First-time applicants', color: '#0dcaf0', textClass: 'text-info' },
+                    { title: 'Renewals & Droppings', value: renDrpCount, sub: 'Existing franchise updates', color: '#ffc107', textClass: 'text-warning' },
+                    { title: 'My Logged Reviews', value: myActivityLogs.length, sub: 'Processed by you', color: '#198754', textClass: 'text-success' }
+                ];
+            } else if (currentOffice === 'CTMO') {
+                const forInsp = allApps.filter(a => a.current_status === 'FOR_INSPECTION').length;
+                const forReinsp = allApps.filter(a => a.current_status === 'FOR_REINSPECTION').length;
+
+                cards = [
+                    { title: 'Pending Inspections', value: forInsp, sub: 'Initial safety checks', color: '#ffc107', textClass: 'text-warning' },
+                    { title: 'For Re-Inspection', value: forReinsp, sub: 'Follow-up inspections', color: '#dc3545', textClass: 'text-danger' },
+                    { title: 'My Inspections', value: myActivityLogs.length, sub: 'Units inspected by you', color: '#0d6efd', textClass: 'text-primary' },
+                    { title: 'Active Registered Units', value: activeCount, sub: 'Cleared tricycle fleet', color: '#198754', textClass: 'text-success' }
+                ];
+            } else if (currentOffice === 'CTO') {
+                const pendingPay = allApps.filter(a => a.current_status === 'FOR_PAYMENT').length;
+                const paidRows = allPayments.filter(p => String(p.payment_status || 'PAID').toUpperCase() === 'PAID');
+                const totalRev = paidRows.reduce((sum, p) => sum + Number(p.amount ?? p.amount_paid ?? 0), 0);
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayRev = paidRows
+                    .filter(p => String(p.payment_date || p.created_at || '').startsWith(todayStr))
+                    .reduce((sum, p) => sum + Number(p.amount ?? p.amount_paid ?? 0), 0);
+
+                cards = [
+                    { title: 'Pending Payment Queue', value: pendingPay, sub: 'Awaiting CTO assessment', color: '#0dcaf0', textClass: 'text-info' },
+                    { title: 'Official Receipts Issued', value: paidRows.length, sub: 'Total recorded O.R.s', color: '#0d6efd', textClass: 'text-primary' },
+                    { title: 'Collections Today', value: formatCurrency(todayRev), sub: 'Daily treasury intake', color: '#ffc107', textClass: 'text-warning' },
+                    { title: 'Total CTO Collections', value: formatCurrency(totalRev), sub: 'Cumulative franchise fees', color: '#198754', textClass: 'text-success' }
+                ];
+            } else {
+                const pendingApproval = allApps.filter(a => a.current_status === 'FOR_APPROVAL').length;
+                cards = [
+                    { title: 'For Mayor Approval', value: pendingApproval, sub: 'Cleared by TFRB, CTMO & CTO', color: '#0d6efd', textClass: 'text-primary' },
+                    { title: 'Active MTOPs', value: activeCount, sub: 'Authorized franchises', color: '#198754', textClass: 'text-success' },
+                    { title: 'Expired MTOPs', value: expiredCount, sub: 'Due for renewal', color: '#ffc107', textClass: 'text-warning' },
+                    { title: 'Dropped MTOPs', value: droppedCount, sub: 'Cancelled franchises', color: '#dc3545', textClass: 'text-danger' }
+                ];
+            }
+
+            const colClass = cards.length >= 6 ? 'col-6 col-md-4 col-xl-2' : 'col-12 col-sm-6 col-lg-3';
+            row.innerHTML = cards.map(c => `
+                <div class="${colClass}">
+                    <div class="card shadow-sm border-0 kpi-card h-100" style="border-left-color: ${c.color};">
+                        <div class="card-body py-3">
+                            <div class="text-muted small fw-bold text-uppercase">${c.title}</div>
+                            <div class="fs-4 fw-bold ${c.textClass} mt-1">${c.value}</div>
+                            <div class="small text-muted">${c.sub}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
         }
 
         function applyMtopFilters() {
+            galleryRegistry = [];
             const q = document.getElementById('filterMtopSearch').value.trim().toLowerCase();
             const statusFilter = document.getElementById('filterMtopStatus').value;
             const brgyFilter = document.getElementById('filterMtopBarangay').value;
@@ -575,6 +1239,7 @@
                     const haystack = [
                         m.mtop_number,
                         getOperatorFullName(m.applicant_id),
+                        getVehicleDriverLabel(v, m.applicant_id),
                         v.plate_number,
                         v.make,
                         v.model,
@@ -593,9 +1258,13 @@
                 return;
             }
 
+            const showPhotos = canViewUnitPhotos();
+
             tbody.innerHTML = filteredMtops.map(m => {
                 const prof = profilesMap[m.applicant_id] || {};
                 const v = vehiclesMap[m.vehicle_id] || {};
+                const operatorName = getOperatorFullName(m.applicant_id);
+                const driverName = getVehicleDriverLabel(v, m.applicant_id);
                 const st = (m.status || '').toUpperCase();
 
                 let badgeCls = 'bg-secondary';
@@ -606,18 +1275,121 @@
 
                 const addr = [prof.barangay ? `Brgy. ${prof.barangay}` : '', prof.address].filter(Boolean).join(', ') || 'Tayabas City';
 
+                let operatorCellHtml = renderOperatorLinkHtml(m.applicant_id);
+                if (showPhotos) {
+                    const photos = getUnitPhotos({
+                        applicationId: m.source_application_id,
+                        vehicleId: m.vehicle_id,
+                        applicantId: m.applicant_id
+                    });
+                    const titleText = `${operatorName} — ${v.plate_number || m.mtop_number}`;
+                    const metaText = `MTOP: ${m.mtop_number} | Unit: ${[v.make, v.model].filter(Boolean).join(' ') || 'Tricycle'} | Plate: ${v.plate_number || 'N/A'}`;
+                    operatorCellHtml = renderPhotoCellHtml(photos, m.applicant_id, titleText, metaText, 'Click photo to verify');
+                }
+
                 return `
                     <tr>
-                        <td class="fw-bold font-monospace">${m.mtop_number}</td>
-                        <td class="fw-semibold">${getOperatorFullName(m.applicant_id)}</td>
-                        <td class="small">${addr}</td>
-                        <td>
-                            <div class="fw-bold">${v.plate_number || 'N/A'}</div>
-                            <div class="small text-muted">${[v.make, v.model].filter(Boolean).join(' ')}</div>
+                        <td class="fw-bold font-monospace">${escapeAttr(m.mtop_number)}</td>
+                        <td>${operatorCellHtml}</td>
+                        <td class="small">
+                            <div class="fw-semibold">${escapeAttr(driverName)}</div>
+                            ${v.driver_license_number ? `<div class="text-muted">Lic: ${escapeAttr(v.driver_license_number)}</div>` : ''}
                         </td>
-                        <td class="small font-monospace">${[v.engine_number, v.chassis_number].filter(Boolean).join(' / ') || '—'}</td>
-                        <td class="small">${m.issue_date || '—'} to ${m.expiration_date || '—'}</td>
-                        <td><span class="badge ${badgeCls}">${st}</span></td>
+                        <td class="small">${escapeAttr(addr)}</td>
+                        <td>
+                            <div class="fw-bold">${escapeAttr(v.plate_number || 'N/A')}</div>
+                            <div class="small text-muted">${escapeAttr([v.make, v.model].filter(Boolean).join(' '))}</div>
+                        </td>
+                        <td class="small">${escapeAttr(m.issue_date || '—')} to ${escapeAttr(m.expiration_date || '—')}</td>
+                        <td><span class="badge ${badgeCls}">${escapeAttr(st)}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function applyOperatorFilters() {
+            const q = document.getElementById('filterOpSearch').value.trim().toLowerCase();
+            const brgyFilter = document.getElementById('filterOpBarangay').value;
+            const fleetFilter = document.getElementById('filterOpFleetType').value;
+
+            filteredOperators = operatorDirectoryList.filter(entry => {
+                const prof = entry.profile || {};
+                const brgy = (prof.barangay || '').trim().toUpperCase();
+                if (brgyFilter !== 'ALL' && brgy !== brgyFilter) return false;
+
+                const activeUnits = entry.units.filter(u =>
+                    String(u.mtop?.status || u.vehicle.status || '').toUpperCase() === 'ACTIVE'
+                );
+
+                if (fleetFilter === 'ACTIVE_UNITS' && activeUnits.length === 0) return false;
+                if (fleetFilter === 'MULTI_UNIT' && entry.units.length < 2) return false;
+
+                if (q) {
+                    const haystack = [
+                        prof.operator_code,
+                        getOperatorFullName(prof.id),
+                        prof.barangay,
+                        prof.contact_number,
+                        ...entry.units.map(u => [
+                            u.vehicle.plate_number,
+                            u.vehicle.mv_file_number,
+                            u.mtop?.mtop_number,
+                            u.driverName
+                        ].join(' '))
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(q)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('opResultCount').textContent = `${filteredOperators.length} operator(s)`;
+            const tbody = document.getElementById('operatorsTableBody');
+
+            if (filteredOperators.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No operators match the selected filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredOperators.map(entry => {
+                const prof = entry.profile;
+                const opName = getOperatorFullName(prof.id);
+                const units = entry.units;
+                const activeCount = units.filter(u => String(u.mtop?.status || u.vehicle.status || '').toUpperCase() === 'ACTIVE').length;
+
+                const unitBadges = units.length > 0
+                    ? units.slice(0, 3).map(u => {
+                        const label = u.vehicle.plate_number || u.vehicle.mv_file_number || 'Pending Plate';
+                        const st = String(u.mtop?.status || u.vehicle.status || '').toUpperCase();
+                        const cls = st === 'ACTIVE' ? 'bg-success-subtle text-success border-success' : 'bg-light text-dark border';
+                        return `<span class="badge ${cls} border me-1 mb-1">${escapeAttr(label)}</span>`;
+                    }).join('') + (units.length > 3 ? `<span class="badge bg-secondary">+${units.length - 3} more</span>` : '')
+                    : `<span class="text-muted small">No units yet</span>`;
+
+                const distinctDrivers = Array.from(new Set(units.map(u => u.driverName).filter(Boolean)));
+                const driversSummary = distinctDrivers.length > 0
+                    ? distinctDrivers.slice(0, 2).map(d => escapeAttr(d)).join(', ') + (distinctDrivers.length > 2 ? ` (+${distinctDrivers.length - 2} more)` : '')
+                    : '—';
+
+                return `
+                    <tr>
+                        <td class="fw-bold font-monospace">${escapeAttr(prof.operator_code || '—')}</td>
+                        <td>
+                            <a href="javascript:void(0)" class="fw-bold text-primary operator-link" onclick="openOperatorFleetModal('${escapeAttr(prof.id)}')">
+                                ${escapeAttr(opName)}
+                            </a>
+                            <div class="small text-muted">${units.length} total unit(s) • ${activeCount} active</div>
+                        </td>
+                        <td class="small">
+                            <div>${escapeAttr(prof.barangay ? `Brgy. ${prof.barangay}` : 'Tayabas City')}</div>
+                            <div class="text-muted">${escapeAttr(prof.contact_number || 'No contact')}</div>
+                        </td>
+                        <td>${unitBadges}</td>
+                        <td class="small">${driversSummary}</td>
+                        <td class="text-end no-print">
+                            <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openOperatorFleetModal('${escapeAttr(prof.id)}')">
+                                <i class="bi bi-eye"></i> View Units &amp; Drivers
+                            </button>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -663,27 +1435,42 @@
                 return;
             }
 
+            const showPhotos = canViewUnitPhotos();
+
             tbody.innerHTML = filteredApps.map(a => {
                 const v = vehiclesMap[a.vehicle_id] || {};
+                const operatorName = getOperatorFullName(a.applicant_id);
                 const badgeHtml = typeof getStatusBadge === 'function'
                     ? getStatusBadge(a.current_status)
-                    : `<span class="badge bg-primary">${a.current_status}</span>`;
+                    : `<span class="badge bg-primary">${escapeAttr(a.current_status)}</span>`;
                 const formattedDt = typeof formatDate === 'function'
                     ? formatDate(a.submitted_at || a.created_at)
                     : (a.submitted_at || a.created_at || '').slice(0, 10);
 
+                let appOperatorHtml = renderOperatorLinkHtml(a.applicant_id);
+                if (showPhotos) {
+                    const photos = getUnitPhotos({
+                        applicationId: a.id,
+                        vehicleId: a.vehicle_id,
+                        applicantId: a.applicant_id
+                    });
+                    const titleText = `${operatorName} — ${a.application_number}`;
+                    const metaText = `Ref: ${a.application_number} | Plate: ${v.plate_number || 'N/A'} | Status: ${a.current_status}`;
+                    appOperatorHtml = renderPhotoCellHtml(photos, a.applicant_id, titleText, metaText, 'Click photo to verify');
+                }
+
                 return `
                     <tr>
-                        <td class="fw-bold font-monospace">${a.application_number}</td>
-                        <td><span class="badge bg-light text-dark border">${a.transaction_type}</span></td>
-                        <td class="fw-semibold">${getOperatorFullName(a.applicant_id)}</td>
+                        <td class="fw-bold font-monospace">${escapeAttr(a.application_number)}</td>
+                        <td><span class="badge bg-light text-dark border">${escapeAttr(a.transaction_type)}</span></td>
+                        <td>${appOperatorHtml}</td>
                         <td>
-                            <div class="fw-bold">${v.plate_number || 'N/A'}</div>
-                            <div class="small text-muted">${[v.make, v.model].filter(Boolean).join(' ')}</div>
+                            <div class="fw-bold">${escapeAttr(v.plate_number || 'N/A')}</div>
+                            <div class="small text-muted">${escapeAttr([v.make, v.model].filter(Boolean).join(' '))}</div>
                         </td>
-                        <td class="small">${formattedDt}</td>
+                        <td class="small">${escapeAttr(formattedDt)}</td>
                         <td>${badgeHtml}</td>
-                        <td class="small text-muted">${a.remarks || '—'}</td>
+                        <td class="small text-muted">${escapeAttr(a.remarks || '—')}</td>
                     </tr>
                 `;
             }).join('');
@@ -727,11 +1514,11 @@
 
                     return `
                         <tr>
-                            <td class="fw-bold font-monospace">${orNo}</td>
-                            <td class="font-monospace">${app.application_number || '—'}</td>
-                            <td>${app.transaction_type || '—'}</td>
-                            <td class="fw-semibold">${getOperatorFullName(app.applicant_id || p.applicant_id)}</td>
-                            <td class="small">${paidDt}</td>
+                            <td class="fw-bold font-monospace">${escapeAttr(orNo)}</td>
+                            <td class="font-monospace">${escapeAttr(app.application_number || '—')}</td>
+                            <td>${escapeAttr(app.transaction_type || '—')}</td>
+                            <td class="fw-semibold">${escapeAttr(getOperatorFullName(app.applicant_id || p.applicant_id))}</td>
+                            <td class="small">${escapeAttr(paidDt)}</td>
                             <td class="text-end fw-bold text-success">${formatCurrency(amt)}</td>
                         </tr>
                     `;
@@ -751,29 +1538,44 @@
         function exportCurrentTabCsv() {
             let headers = [];
             let rows = [];
-            let filename = 'wtois_report.csv';
+            const officeTag = currentRole === 'ADMIN' ? 'admin' : currentOffice.toLowerCase();
+            let filename = `wtois_${officeTag}_report.csv`;
 
             if (activeTab === 'franchise') {
-                filename = `tayabas_mtop_registry_${new Date().toISOString().slice(0, 10)}.csv`;
-                headers = ['MTOP Number', 'Operator Name', 'Barangay', 'Plate Number', 'Make/Model', 'Engine No', 'Chassis No', 'Issue Date', 'Expiration Date', 'Status'];
+                filename = `tayabas_mtop_registry_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
+                headers = ['MTOP Number', 'Operator Name', 'Assigned Driver', 'Barangay', 'Plate Number', 'Make/Model', 'Issue Date', 'Expiration Date', 'Status'];
                 rows = filteredMtops.map(m => {
                     const prof = profilesMap[m.applicant_id] || {};
                     const v = vehiclesMap[m.vehicle_id] || {};
                     return [
                         m.mtop_number,
                         getOperatorFullName(m.applicant_id),
+                        getVehicleDriverLabel(v, m.applicant_id),
                         prof.barangay || '',
                         v.plate_number || '',
                         [v.make, v.model].filter(Boolean).join(' '),
-                        v.engine_number || '',
-                        v.chassis_number || '',
                         m.issue_date || '',
                         m.expiration_date || '',
                         m.status || ''
                     ];
                 });
+            } else if (activeTab === 'operators') {
+                filename = `tayabas_operators_fleet_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
+                headers = ['Operator Code', 'Operator Name', 'Barangay', 'Contact Number', 'Total Units', 'Plates / MV Files', 'Assigned Drivers'];
+                rows = filteredOperators.map(entry => {
+                    const prof = entry.profile;
+                    return [
+                        prof.operator_code || '',
+                        getOperatorFullName(prof.id),
+                        prof.barangay || '',
+                        prof.contact_number || '',
+                        entry.units.length,
+                        entry.units.map(u => u.vehicle.plate_number || u.vehicle.mv_file_number || 'Pending').join(' | '),
+                        entry.units.map(u => u.driverName).join(' | ')
+                    ];
+                });
             } else if (activeTab === 'applications') {
-                filename = `tayabas_mtop_applications_${new Date().toISOString().slice(0, 10)}.csv`;
+                filename = `tayabas_mtop_applications_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
                 headers = ['Reference Number', 'Transaction Type', 'Operator Name', 'Plate Number', 'Submitted Date', 'Current Status', 'Remarks'];
                 rows = filteredApps.map(a => {
                     const v = vehiclesMap[a.vehicle_id] || {};
@@ -788,7 +1590,7 @@
                     ];
                 });
             } else {
-                filename = `tayabas_cto_collections_${new Date().toISOString().slice(0, 10)}.csv`;
+                filename = `tayabas_cto_collections_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
                 headers = ['OR Number', 'Application Ref', 'Transaction Type', 'Operator / Payor', 'Payment Date', 'Amount Paid'];
                 rows = filteredPayments.map(p => {
                     const app = appsMap[p.application_id] || {};
@@ -820,10 +1622,12 @@
         function prepareAndPrint() {
             const titles = {
                 franchise: 'OFFICIAL MTOP FRANCHISE REGISTRY MASTERLIST',
+                operators: 'REGISTERED FRANCHISE OPERATORS & FLEET DIRECTORY',
                 applications: 'MTOP APPLICATIONS PIPELINE & STATUS REPORT',
                 collections: 'CITY TREASURER\'S OFFICE (CTO) REVENUE & O.R. REPORT'
             };
-            document.getElementById('printReportTitle').textContent = titles[activeTab] || 'LGU MTOP REPORT';
+            const scopeLabel = currentRole === 'ADMIN' ? 'ADMIN' : currentOffice;
+            document.getElementById('printReportTitle').textContent = `${titles[activeTab] || 'LGU MTOP REPORT'} (${scopeLabel})`;
             document.getElementById('printReportTimestamp').textContent = 'Generated on ' + new Date().toLocaleString('en-US');
             window.print();
         }

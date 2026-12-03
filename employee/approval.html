@@ -28,7 +28,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- Right Column: Final Decision -->
             <div class="col-md-5">
                 <div class="card shadow-sm border-success">
@@ -37,14 +37,14 @@
                     </div>
                     <div class="card-body">
                         <div class="alert alert-success small mb-3">
-                            All previous departments (TFRB, CTMO, CTO) have cleared this application. Approving will officially issue an MTOP Franchise Record.
+                            All previous departments (TFRB, CTMO, CTO) have cleared this application. Approving will finalize the franchise action or issue an MTOP record.
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label fw-bold">Official Remarks / Decision Notes</label>
                             <textarea id="decisionRemarks" class="form-control" rows="3" placeholder="Enter approval notes or reason if rejecting..."></textarea>
                         </div>
-                        
+
                         <div class="d-grid gap-3">
                             <button type="button" id="btnApprove" class="btn btn-success btn-lg fw-bold" onclick="submitDecision('APPROVED')">
                                 Approve & Grant MTOP Franchise
@@ -68,7 +68,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
-            
+
             if (!currentAppId) {
                 document.getElementById('appDetailsContainer').innerHTML = '<div class="alert alert-danger">No application ID provided.</div>';
                 document.getElementById('btnApprove').disabled = true;
@@ -83,7 +83,7 @@
                 .from('applications')
                 .select(`
                     application_number, current_status, transaction_type, remarks, submitted_at, applicant_id,
-                    vehicles ( plate_number, make, model, engine_number, chassis_number )
+                    vehicles ( mv_file_number, plate_number, make, model, engine_number, chassis_number )
                 `)
                 .eq('id', currentAppId)
                 .single();
@@ -118,6 +118,10 @@
             const lastName = profileData ? profileData.last_name : '';
             const address = profileData ? profileData.address : 'N/A';
             const formattedDate = appData.submitted_at ? new Date(appData.submitted_at).toLocaleDateString() : 'N/A';
+            const v = appData.vehicles || {};
+            const plateHtml = v.plate_number
+                ? `<span class="fw-bold fs-5 text-success">${v.plate_number}</span>`
+                : `<span class="badge bg-secondary">For Registration / Pending Plate</span>`;
 
             const paymentHtml = paymentData
                 ? `<div class="row mb-2"><div class="col-sm-4 text-muted">Official Receipt</div><div class="col-sm-8 fw-bold text-primary">${paymentData.official_receipt_number} (PHP ${Number(paymentData.amount).toFixed(2)}) — <span class="badge bg-success">${paymentData.payment_status}</span></div></div>`
@@ -127,11 +131,12 @@
                 <h6 class="fw-bold text-secondary border-bottom pb-2">Applicant Information</h6>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Name</div><div class="col-sm-8 fw-bold">${firstName} ${lastName}</div></div>
                 <div class="row mb-3"><div class="col-sm-4 text-muted">Address</div><div class="col-sm-8">${address}</div></div>
-                
+
                 <h6 class="fw-bold text-secondary border-bottom pb-2 mt-4">Vehicle Information</h6>
-                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8 fw-bold fs-5 text-success">${appData.vehicles?.plate_number || 'N/A'}</div></div>
-                <div class="row mb-2"><div class="col-sm-4 text-muted">Make / Model</div><div class="col-sm-8">${appData.vehicles?.make || ''} ${appData.vehicles?.model || ''}</div></div>
-                <div class="row mb-3"><div class="col-sm-4 text-muted">Engine/Chassis</div><div class="col-sm-8 text-break">${appData.vehicles?.engine_number || ''} / ${appData.vehicles?.chassis_number || ''}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">MV File Number</div><div class="col-sm-8 fw-bold font-monospace">${v.mv_file_number || 'N/A'}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8">${plateHtml}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">Make / Model</div><div class="col-sm-8">${v.make || ''} ${v.model || ''}</div></div>
+                <div class="row mb-3"><div class="col-sm-4 text-muted">Engine/Chassis</div><div class="col-sm-8 text-break">${v.engine_number || ''} / ${v.chassis_number || ''}</div></div>
 
                 <h6 class="fw-bold text-secondary border-bottom pb-2 mt-4">LGU Processing & Payment Verification</h6>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Application Ref</div><div class="col-sm-8 fw-bold">${appData.application_number}</div></div>
@@ -154,13 +159,13 @@
                 return;
             }
 
-            if (!confirm(isApproving ? "Are you sure you want to officially APPROVE this franchise and generate an MTOP record?" : "Are you sure you want to REJECT this application?")) return;
+            if (!confirm(isApproving ? "Are you sure you want to officially APPROVE this franchise action?" : "Are you sure you want to REJECT this application?")) return;
 
             const btnApprove = document.getElementById('btnApprove');
             const btnReject = document.getElementById('btnReject');
             btnApprove.disabled = true;
             btnReject.disabled = true;
-            btnApprove.innerHTML = isApproving ? '<span class="spinner-border spinner-border-sm"></span> Issuing MTOP...' : 'Approve & Grant MTOP Franchise';
+            btnApprove.innerHTML = isApproving ? '<span class="spinner-border spinner-border-sm"></span> Processing...' : 'Approve & Grant MTOP Franchise';
 
             const { data, error } = await supabase.rpc('process_application_decision', {
                 p_application_id: currentAppId,

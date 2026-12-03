@@ -7,15 +7,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        .preview-thumb {
-            width: 100%;
-            height: 140px;
-            object-fit: cover;
-            border-radius: 6px;
-            border: 1px solid #dee2e6;
-        }
-    </style>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
@@ -44,8 +35,12 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Plate Number <span class="text-danger">*</span></label>
-                            <input type="text" id="plateNumber" class="form-control text-uppercase" required placeholder="e.g., 1234-AB">
+                            <label class="form-label fw-bold">MV File Number <span class="text-danger">*</span></label>
+                            <input type="text" id="mvFileNumber" class="form-control text-uppercase" required placeholder="e.g., 0401-00000123456">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Plate Number <span class="text-muted small">(Optional)</span></label>
+                            <input type="text" id="plateNumber" class="form-control text-uppercase" placeholder="Leave blank if For Registration">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Make / Brand <span class="text-danger">*</span></label>
@@ -64,16 +59,52 @@
                             <input type="text" id="color" class="form-control" placeholder="e.g., Blue / White Sidecar">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Motor Number</label>
+                            <label class="form-label fw-bold">Motor Number <span class="text-muted small">(Optional)</span></label>
                             <input type="text" id="motorNumber" class="form-control text-uppercase" placeholder="Optional">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold">Engine Number <span class="text-danger">*</span></label>
                             <input type="text" id="engineNumber" class="form-control text-uppercase" required placeholder="Enter exact Engine Number from CR">
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold">Chassis Number <span class="text-danger">*</span></label>
                             <input type="text" id="chassisNumber" class="form-control text-uppercase" required placeholder="Enter exact Chassis Number from CR">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 1B: Assigned Tricycle Driver -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-person-badge"></i> Assigned Tricycle Driver</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="isOperatorDriven" checked>
+                        <label class="form-check-label fw-bold" for="isOperatorDriven">
+                            Operator is also the driver of this unit
+                        </label>
+                        <div class="form-text">Uncheck if you are assigning a hired driver to operate this specific tricycle.</div>
+                    </div>
+
+                    <div id="operatorDrivenNotice" class="alert alert-info py-2 px-3 small mb-0">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <strong>Operator-Driven Unit:</strong> <span id="operatorDriverPreviewText">Your registered profile name will be recorded as the driver for this tricycle.</span>
+                    </div>
+
+                    <div id="hiredDriverFields" class="row g-3" style="display: none;">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold">Driver's Full Name <span class="text-danger">*</span></label>
+                            <input type="text" id="driverFullName" class="form-control" placeholder="e.g., Pedro M. Santos Jr.">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Driver's License Number <span class="text-danger">*</span></label>
+                            <input type="text" id="driverLicenseNumber" class="form-control text-uppercase" placeholder="e.g., D04-12-345678">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Driver's Contact <span class="text-muted small">(Optional)</span></label>
+                            <input type="text" id="driverContactNumber" class="form-control" placeholder="e.g., 0919-555-0188">
                         </div>
                     </div>
                 </div>
@@ -109,29 +140,8 @@
                 </div>
             </div>
 
-            <!-- Section 3: Tricycle Unit Photos for Traffic Office Review -->
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-camera-fill"></i> 3. Tricycle Unit Photos for Traffic Office Review</h5>
-                </div>
-                <div class="card-body">
-                    <div class="alert alert-light border small mb-3">
-                        <strong>Traffic Office (CTMO) Visual Review:</strong> Please upload clear photographs of your actual tricycle unit (e.g., <strong>Front View</strong>, <strong>Side View with Sidecar</strong>, and <strong>Rear View showing Plate Number</strong>). Traffic Office personnel will review these images alongside your physical vehicle inspection.
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Upload Tricycle Unit Image(s) (JPG or PNG, 1 to 4 photos, max 5MB each) <span class="text-danger">*</span></label>
-                        <input type="file" id="tricyclePhotos" class="form-control" accept="image/jpeg,image/png,image/webp" multiple required>
-                        <div class="form-text">Hold <strong>Ctrl</strong> (or <strong>Cmd</strong>) to select multiple angles at once.</div>
-                    </div>
-
-                    <!-- Live Thumbnail Preview Grid -->
-                    <div id="photoPreviewGrid" class="row g-3 mt-2"></div>
-                </div>
-            </div>
-
             <div class="alert alert-light border small mb-4">
-                <strong>Processing Reminder:</strong> Submitting this online application initiates your document review. You will be notified when to bring your physical tricycle unit to the Traffic Office (CTMO) at the New City Hall for inspection and signing, and settle official fees at the City Treasurer's Office (CTO).
+                <strong>Physical Inspection Note:</strong> You do not need to upload tricycle unit photos here. Once your documents are verified by TFRB, you will bring your tricycle unit to the <strong>Traffic Office (CTMO)</strong> at the New City Hall where traffic inspectors will inspect and photograph your unit on-site.
             </div>
 
             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
@@ -148,9 +158,9 @@
     <script>
         const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
         const ALLOWED_DOC_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
-        const ALLOWED_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
         let currentUser = null;
+        let operatorProfile = null;
 
         function generateSafeUuid() {
             if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -163,6 +173,37 @@
             });
         }
 
+        function getOperatorFullName() {
+            if (!operatorProfile) return currentUser?.email || 'Operator';
+            const full = [
+                operatorProfile.first_name,
+                operatorProfile.middle_name,
+                operatorProfile.last_name,
+                operatorProfile.suffix
+            ].filter(Boolean).join(' ').trim();
+            return full || operatorProfile.email || 'Operator';
+        }
+
+        function toggleDriverFields() {
+            const isOpDriven = document.getElementById('isOperatorDriven').checked;
+            const noticeEl = document.getElementById('operatorDrivenNotice');
+            const hiredEl = document.getElementById('hiredDriverFields');
+            const nameInput = document.getElementById('driverFullName');
+            const licInput = document.getElementById('driverLicenseNumber');
+
+            noticeEl.style.display = isOpDriven ? 'block' : 'none';
+            hiredEl.style.display = isOpDriven ? 'none' : 'flex';
+            nameInput.required = !isOpDriven;
+            licInput.required = !isOpDriven;
+
+            if (isOpDriven) {
+                const opName = getOperatorFullName();
+                const opContact = operatorProfile?.contact_number ? ` (${operatorProfile.contact_number})` : '';
+                document.getElementById('operatorDriverPreviewText').textContent =
+                    `${opName}${opContact} will be recorded as the authorized driver for this tricycle.`;
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { user }, error } = await supabase.auth.getUser();
             if (!user || error) {
@@ -170,6 +211,16 @@
                 return;
             }
             currentUser = user;
+
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('id, first_name, middle_name, last_name, suffix, email, contact_number')
+                .eq('id', currentUser.id)
+                .maybeSingle();
+            operatorProfile = prof || null;
+
+            document.getElementById('isOperatorDriven').addEventListener('change', toggleDriverFields);
+            toggleDriverFields();
 
             try {
                 const state = await getApplicantEligibilityState(currentUser.id);
@@ -191,49 +242,6 @@
             } catch (err) {
                 console.error('Failed to verify New MTOP eligibility:', err);
             }
-        });
-
-        // Live preview for Tricycle Unit Photos
-        document.getElementById('tricyclePhotos').addEventListener('change', function () {
-            const grid = document.getElementById('photoPreviewGrid');
-            grid.innerHTML = '';
-            const files = Array.from(this.files);
-
-            if (files.length > 4) {
-                alert('You can upload a maximum of 4 tricycle unit photos.');
-                this.value = '';
-                return;
-            }
-
-            files.forEach((file, index) => {
-                if (!ALLOWED_PHOTO_MIMES.includes(file.type)) {
-                    alert(`"${file.name}" is not a valid image. Please select JPG or PNG photos.`);
-                    this.value = '';
-                    grid.innerHTML = '';
-                    return;
-                }
-                if (file.size > MAX_FILE_SIZE) {
-                    alert(`"${file.name}" exceeds the 5MB size limit.`);
-                    this.value = '';
-                    grid.innerHTML = '';
-                    return;
-                }
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const col = document.createElement('div');
-                    col.className = 'col-6 col-md-3';
-                    col.innerHTML = `
-                        <div class="border rounded p-2 bg-white text-center">
-                            <img src="${e.target.result}" class="preview-thumb mb-2" alt="Tricycle Photo ${index + 1}">
-                            <div class="small text-truncate fw-bold">Photo ${index + 1}</div>
-                            <div class="text-muted" style="font-size: 0.72rem;">${file.name}</div>
-                        </div>
-                    `;
-                    grid.appendChild(col);
-                };
-                reader.readAsDataURL(file);
-            });
         });
 
         function validateFile(file, allowedMimes, label) {
@@ -296,23 +304,40 @@
                     throw new Error(state.newBlockedReason);
                 }
 
+                const mvFileVal = document.getElementById('mvFileNumber').value.trim().toUpperCase();
+                if (!mvFileVal) {
+                    throw new Error('Please enter the LTO MV File Number.');
+                }
+
+                const isOpDriven = document.getElementById('isOperatorDriven').checked;
+                let driverFullName = getOperatorFullName();
+                let driverLicenseNumber = null;
+                let driverContactNumber = operatorProfile?.contact_number || null;
+
+                if (!isOpDriven) {
+                    driverFullName = document.getElementById('driverFullName').value.trim();
+                    driverLicenseNumber = document.getElementById('driverLicenseNumber').value.trim().toUpperCase();
+                    driverContactNumber = document.getElementById('driverContactNumber').value.trim() || null;
+
+                    if (!driverFullName) {
+                        throw new Error("Please enter the hired driver's full name.");
+                    }
+                    if (!driverLicenseNumber) {
+                        throw new Error("Please enter the hired driver's license number.");
+                    }
+                }
+
+                const plateVal = document.getElementById('plateNumber').value.trim().toUpperCase() || null;
+
                 const fOrcr = document.getElementById('docOrcr').files[0];
                 const fCedula = document.getElementById('docCedula').files[0];
                 const fGovId = document.getElementById('docGovId').files[0];
                 const fComelec = document.getElementById('docComelec').files[0];
-                const tricyclePhotos = Array.from(document.getElementById('tricyclePhotos').files);
 
                 validateFile(fOrcr, ALLOWED_DOC_MIMES, 'Certificate of Registration (OR/CR)');
                 validateFile(fCedula, ALLOWED_DOC_MIMES, 'Current-Year Cedula');
                 validateFile(fGovId, ALLOWED_DOC_MIMES, 'Government-Issued ID');
                 validateFile(fComelec, ALLOWED_DOC_MIMES, 'COMELEC Certification');
-
-                if (tricyclePhotos.length === 0 || tricyclePhotos.length > 4) {
-                    throw new Error('Please upload 1 to 4 photographs of your tricycle unit.');
-                }
-                tricyclePhotos.forEach((photo, idx) => {
-                    validateFile(photo, ALLOWED_PHOTO_MIMES, `Tricycle Unit Photo #${idx + 1}`);
-                });
 
                 // 1. Insert Vehicle Record
                 btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving Vehicle Details...';
@@ -321,7 +346,8 @@
                     .from('vehicles')
                     .insert({
                         applicant_id: currentUser.id,
-                        plate_number: document.getElementById('plateNumber').value.trim().toUpperCase(),
+                        mv_file_number: mvFileVal,
+                        plate_number: plateVal,
                         make: document.getElementById('make').value.trim(),
                         model: document.getElementById('model').value.trim(),
                         year_model: yearVal ? parseInt(yearVal, 10) : null,
@@ -329,6 +355,10 @@
                         motor_number: document.getElementById('motorNumber').value.trim().toUpperCase() || null,
                         engine_number: document.getElementById('engineNumber').value.trim().toUpperCase(),
                         chassis_number: document.getElementById('chassisNumber').value.trim().toUpperCase(),
+                        is_operator_driven: isOpDriven,
+                        driver_full_name: driverFullName,
+                        driver_license_number: driverLicenseNumber,
+                        driver_contact_number: driverContactNumber,
                         status: 'ACTIVE'
                     })
                     .select('id')
@@ -353,13 +383,7 @@
                 await uploadAndRecordFile(appId, fGovId, 'GOVERNMENT_ID');
                 await uploadAndRecordFile(appId, fComelec, 'COMELEC_CERT');
 
-                // 4. Upload Tricycle Unit Photos
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading Tricycle Unit Photos...';
-                for (const photo of tricyclePhotos) {
-                    await uploadAndRecordFile(appId, photo, 'TRICYCLE_UNIT_PHOTO');
-                }
-
-                alert('New MTOP Application and Tricycle Unit Photos submitted successfully!');
+                alert('New MTOP Application submitted successfully!');
                 window.location.href = 'dashboard.html';
 
             } catch (err) {

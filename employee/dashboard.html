@@ -7,40 +7,105 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .stat-card {
+            border-radius: 10px;
+            border-top: 4px solid #0d6efd;
+            transition: transform 0.15s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        .stat-card.border-success { border-top-color: #198754 !important; }
+        .stat-card.border-info { border-top-color: #0dcaf0 !important; }
+        .stat-card.border-warning { border-top-color: #ffc107 !important; }
+        .stat-card.border-danger { border-top-color: #dc3545 !important; }
+        .stat-card.border-primary { border-top-color: #0d6efd !important; }
+        .stat-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: #5c636a;
+        }
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin: 4px 0;
+        }
+        .stat-sub {
+            font-size: 0.82rem;
+            color: #6c757d;
+        }
+    </style>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container-fluid px-4">
-            <a class="navbar-brand fw-bold" href="dashboard.html">WTOIS LGU Portal</a>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <a class="navbar-brand fw-bold mb-0" href="dashboard.html">WTOIS LGU Portal</a>
+                <span id="officeHeaderBadge" class="badge bg-secondary" style="display: none;"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap" id="navbarActions">
                 <a href="reports.html" class="btn btn-outline-warning btn-sm fw-bold">
                     <i class="bi bi-bar-chart-line"></i> Registry & Reports
                 </a>
-                <a href="verify-applicant.html" class="btn btn-outline-info btn-sm fw-bold">Scan Applicant QR</a>
+                <a href="verify-applicant.html" id="btnScanQr" class="btn btn-outline-info btn-sm fw-bold" style="display: none;">Scan Applicant QR</a>
                 <button type="button" class="btn btn-sm btn-outline-light" onclick="logout()">Secure Logout</button>
             </div>
         </div>
     </nav>
 
-    <div class="container-fluid mt-4 px-4">
-        <h4 class="mb-4">Application Processing Queue</h4>
-        
+    <div class="container-fluid mt-4 px-4 mb-5">
+        <!-- Read-only notice shown ONLY when account_type === 'ADMIN' -->
+        <div id="adminReadOnlyBanner" class="alert alert-info d-flex justify-content-between align-items-center mb-4" style="display: none !important;">
+            <div>
+                <i class="bi bi-shield-lock-fill"></i> <strong>Administrator Read-Only View:</strong> Administrators manage employee accounts, user statistics, and system reports rather than processing applications directly.
+            </div>
+            <a href="../admin/employees.html" class="btn btn-dark btn-sm fw-bold ms-3 flex-shrink-0">Return to Admin Console</a>
+        </div>
+
+        <!-- Warning shown if an EMPLOYEE has not been assigned an LGU office yet -->
+        <div id="unassignedOfficeBanner" class="alert alert-warning mb-4" style="display: none;">
+            <i class="bi bi-exclamation-triangle-fill"></i> <strong>No LGU Office Assigned:</strong> Your staff account is currently <strong>UNASSIGNED</strong>. Ask your System Administrator to assign you to <strong>TFRB</strong>, <strong>CTMO</strong>, <strong>CTO</strong>, or <strong>CMO</strong>.
+        </div>
+
+        <!-- Dynamic Role-Based KPI Summary Cards -->
+        <div class="row g-3 mb-4" id="officeKpiContainer">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 p-3 text-muted small">Loading office analytics...</div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="mb-0 fw-bold" id="queueHeading">Application Processing Queue</h4>
+                <div class="small text-muted" id="queueSubtitle">Loading office assignment...</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <input type="text" id="queueSearchInput" class="form-control form-control-sm" style="width: 240px;" placeholder="Search ref #, applicant, MV/plate...">
+                <span class="badge bg-dark fs-6" id="queueCountBadge">0</span>
+            </div>
+        </div>
+
         <div class="card shadow-sm">
-            <div class="card-body">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
                                 <th>Ref Number</th>
-                                <th>Applicant ID</th>
+                                <th>Applicant</th>
+                                <th>MV File / Plate</th>
                                 <th>Type</th>
                                 <th>Status</th>
                                 <th>Date Submitted</th>
-                                <th>Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody id="employeeQueueBody">
-                            <tr><td colspan="6" class="text-center">Loading queue...</td></tr>
+                            <tr><td colspan="7" class="text-center py-4">Loading queue...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -52,58 +117,338 @@
     <script src="../assets/js/utils.js"></script>
     <script src="../assets/js/auth.js"></script>
     <script>
+        let currentUserId = '';
+        let currentRole = '';
+        let currentOffice = 'UNASSIGNED';
+        let loadedQueueRows = [];
+
+        const OFFICE_CONFIG = {
+            'TFRB': {
+                statuses: ['SUBMITTED'],
+                title: 'TFRB — Documentary Verification Queue',
+                subtitle: 'Showing applications awaiting documentary requirements verification.'
+            },
+            'CTMO': {
+                statuses: ['FOR_INSPECTION', 'FOR_REINSPECTION'],
+                title: 'CTMO — Traffic Office Inspection Queue',
+                subtitle: 'Showing verified applications awaiting physical tricycle unit inspection.'
+            },
+            'CTO': {
+                statuses: ['FOR_PAYMENT'],
+                title: "CTO — City Treasurer's Payment Queue",
+                subtitle: 'Showing inspected applications awaiting official fee assessment and OR issuance.'
+            },
+            'CMO': {
+                statuses: ['FOR_APPROVAL'],
+                title: "CMO — Mayor's Final Approval Queue",
+                subtitle: 'Showing paid applications awaiting final franchise decision and MTOP issuance.'
+            }
+        };
+
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
-            if (auth) loadQueue();
+            if (!auth) return;
+
+            currentUserId = auth.user.id;
+            const profile = auth.profile;
+            currentRole = String(profile.account_type || '').toUpperCase();
+            currentOffice = String(profile.assigned_office || 'UNASSIGNED').toUpperCase();
+
+            const officeBadge = document.getElementById('officeHeaderBadge');
+            const scanQrBtn = document.getElementById('btnScanQr');
+
+            if (currentRole === 'ADMIN') {
+                scanQrBtn.style.display = 'none';
+                const banner = document.getElementById('adminReadOnlyBanner');
+                banner.style.setProperty('display', 'flex', 'important');
+
+                officeBadge.textContent = 'ADMIN MONITOR';
+                officeBadge.className = 'badge bg-warning text-dark';
+                officeBadge.style.display = 'inline-block';
+                document.getElementById('queueHeading').textContent = 'System-Wide Application Monitor (Read-Only)';
+                document.getElementById('queueSubtitle').textContent = 'Monitoring all LGU stages across TFRB, CTMO, CTO, and CMO.';
+            } else {
+                const cfg = OFFICE_CONFIG[currentOffice];
+                scanQrBtn.style.display = cfg ? 'inline-block' : 'none';
+                if (cfg) {
+                    officeBadge.textContent = currentOffice;
+                    officeBadge.className = 'badge bg-info text-dark';
+                    officeBadge.style.display = 'inline-block';
+                    document.getElementById('queueHeading').textContent = cfg.title;
+                    document.getElementById('queueSubtitle').textContent = cfg.subtitle;
+                } else {
+                    document.getElementById('unassignedOfficeBanner').style.display = 'block';
+                    document.getElementById('queueSubtitle').textContent = 'No LGU office assigned to your account.';
+                }
+            }
+
+            document.getElementById('queueSearchInput').addEventListener('input', renderQueueTable);
+            await Promise.all([loadOfficeAnalytics(), loadQueue()]);
         });
+
+        function renderKpiCards(cards) {
+            const container = document.getElementById('officeKpiContainer');
+            const colClass = cards.length >= 5
+                ? 'col-12 col-sm-6 col-lg'
+                : 'col-12 col-sm-6 col-lg-3';
+
+            container.innerHTML = cards.map(c => `
+                <div class="${colClass}">
+                    <div class="card shadow-sm border-0 stat-card border-${c.color} h-100">
+                        <div class="card-body">
+                            <div class="stat-label">${c.label}</div>
+                            <div class="stat-value text-${c.color}">${c.value}</div>
+                            <div class="stat-sub">${c.sub}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadOfficeAnalytics() {
+            const { data: myLogs } = await supabase
+                .from('activity_logs')
+                .select('id, action, created_at')
+                .eq('actor_user_id', currentUserId);
+
+            const myActionCount = (myLogs || []).length;
+
+            if (currentRole === 'ADMIN') {
+                const [{ data: mtops }, { data: allApps }] = await Promise.all([
+                    supabase.from('mtop_records').select('status, expiration_date'),
+                    supabase.from('applications').select('current_status').neq('current_status', 'DRAFT')
+                ]);
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                let active = 0, renewed = 0, expired = 0, dropped = 0;
+
+                (mtops || []).forEach(m => {
+                    const st = String(m.status || '').toUpperCase();
+                    const expDate = m.expiration_date ? new Date(m.expiration_date) : null;
+                    if (st === 'DROPPED' || st === 'CANCELLED') dropped++;
+                    else if (st === 'RENEWED' || st === 'HISTORICAL' || st === 'SUPERSEDED') renewed++;
+                    else if (st === 'EXPIRED' || (st === 'ACTIVE' && expDate && expDate < today)) expired++;
+                    else if (st === 'ACTIVE') active++;
+                });
+
+                const inProcess = (allApps || []).filter(a =>
+                    !['APPROVED', 'REJECTED', 'INSPECTION_FAILED', 'DRAFT'].includes(String(a.current_status || '').toUpperCase())
+                ).length;
+
+                renderKpiCards([
+                    { label: 'Active MTOPs', value: active, sub: 'Authorized units', color: 'success' },
+                    { label: 'Renewed / Historical', value: renewed, sub: 'Superseded cycles', color: 'info' },
+                    { label: 'Expired MTOPs', value: expired, sub: 'Due for renewal', color: 'warning' },
+                    { label: 'Dropped MTOPs', value: dropped, sub: 'Cancelled franchises', color: 'danger' },
+                    { label: 'In-Process Apps', value: inProcess, sub: 'Across TFRB–CMO', color: 'primary' }
+                ]);
+                return;
+            }
+
+            if (currentOffice === 'TFRB') {
+                const { data: tfrbApps } = await supabase
+                    .from('applications')
+                    .select('transaction_type, current_status')
+                    .eq('current_status', 'SUBMITTED');
+
+                const rows = tfrbApps || [];
+                const newCount = rows.filter(r => r.transaction_type === 'NEW').length;
+                const renCount = rows.filter(r => r.transaction_type === 'RENEWAL').length;
+                const drpCount = rows.filter(r => r.transaction_type === 'DROPPING').length;
+
+                renderKpiCards([
+                    { label: 'Pending Doc Review', value: rows.length, sub: 'Awaiting TFRB verification', color: 'primary' },
+                    { label: 'New Applications', value: newCount, sub: 'First-time MTOP requests', color: 'info' },
+                    { label: 'Renewals & Droppings', value: `${renCount} / ${drpCount}`, sub: 'Renewal vs. Dropping queue', color: 'warning' },
+                    { label: 'My Verified Actions', value: myActionCount, sub: 'Documents processed by you', color: 'success' }
+                ]);
+            } else if (currentOffice === 'CTMO') {
+                const [{ data: ctmoApps }, { data: mtops }] = await Promise.all([
+                    supabase.from('applications').select('current_status').in('current_status', ['FOR_INSPECTION', 'FOR_REINSPECTION']),
+                    supabase.from('mtop_records').select('status')
+                ]);
+
+                const rows = ctmoApps || [];
+                const initialInsp = rows.filter(r => r.current_status === 'FOR_INSPECTION').length;
+                const reInsp = rows.filter(r => r.current_status === 'FOR_REINSPECTION').length;
+                const activeUnits = (mtops || []).filter(m => String(m.status || '').toUpperCase() === 'ACTIVE').length;
+
+                renderKpiCards([
+                    { label: 'Pending Inspections', value: initialInsp, sub: 'Initial unit checks', color: 'warning' },
+                    { label: 'For Re-Inspection', value: reInsp, sub: 'Follow-up safety checks', color: 'danger' },
+                    { label: 'My Inspections Logged', value: myActionCount, sub: 'Units inspected by you', color: 'primary' },
+                    { label: 'Authorized Fleet', value: activeUnits, sub: 'Active road-cleared units', color: 'success' }
+                ]);
+            } else if (currentOffice === 'CTO') {
+                const [{ data: ctoApps }, { data: payments }] = await Promise.all([
+                    supabase.from('applications').select('id').eq('current_status', 'FOR_PAYMENT'),
+                    supabase.from('payments').select('amount, payment_status, payment_date')
+                ]);
+
+                const pendingPay = (ctoApps || []).length;
+                const paidRows = (payments || []).filter(p => String(p.payment_status || '').toUpperCase() === 'PAID');
+                const totalCollected = paidRows.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const todayCollected = paidRows
+                    .filter(p => String(p.payment_date || '').startsWith(todayStr))
+                    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+                renderKpiCards([
+                    { label: 'Pending Payments', value: pendingPay, sub: 'Awaiting CTO assessment', color: 'info' },
+                    { label: 'Issued Official Receipts', value: paidRows.length, sub: 'Total PAID transactions', color: 'primary' },
+                    { label: 'Collected Today', value: `₱${todayCollected.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`, sub: 'Daily treasury intake', color: 'warning' },
+                    { label: 'Total Franchise Fees', value: `₱${totalCollected.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`, sub: 'Cumulative CTO collections', color: 'success' }
+                ]);
+            } else if (currentOffice === 'CMO') {
+                const [{ data: cmoApps }, { data: mtops }] = await Promise.all([
+                    supabase.from('applications').select('id').eq('current_status', 'FOR_APPROVAL'),
+                    supabase.from('mtop_records').select('status, expiration_date')
+                ]);
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                let active = 0, expired = 0, dropped = 0;
+
+                (mtops || []).forEach(m => {
+                    const st = String(m.status || '').toUpperCase();
+                    const expDate = m.expiration_date ? new Date(m.expiration_date) : null;
+                    if (st === 'DROPPED' || st === 'CANCELLED') dropped++;
+                    else if (st === 'EXPIRED' || (st === 'ACTIVE' && expDate && expDate < today)) expired++;
+                    else if (st === 'ACTIVE') active++;
+                });
+
+                renderKpiCards([
+                    { label: 'For Mayor Approval', value: (cmoApps || []).length, sub: 'Cleared by TFRB, CTMO & CTO', color: 'primary' },
+                    { label: 'Active Franchises', value: active, sub: 'Authorized MTOP records', color: 'success' },
+                    { label: 'Expired MTOPs', value: expired, sub: 'Awaiting operator renewal', color: 'warning' },
+                    { label: 'Dropped Franchises', value: dropped, sub: 'Cancelled / surrendered units', color: 'danger' }
+                ]);
+            } else {
+                renderKpiCards([
+                    { label: 'Office Status', value: 'Unassigned', sub: 'Contact Admin for assignment', color: 'warning' }
+                ]);
+            }
+        }
 
         async function loadQueue() {
             const tbody = document.getElementById('employeeQueueBody');
-            
-            const { data, error } = await supabase
+
+            let query = supabase
                 .from('applications')
-                .select('id, application_number, applicant_id, transaction_type, current_status, submitted_at')
-                .neq('current_status', 'DRAFT') // Hide drafts from LGU staff
+                .select(`
+                    id, application_number, applicant_id, transaction_type, current_status, submitted_at,
+                    vehicles ( mv_file_number, plate_number )
+                `)
+                .neq('current_status', 'DRAFT')
                 .order('submitted_at', { ascending: false });
 
+            if (currentRole !== 'ADMIN') {
+                const cfg = OFFICE_CONFIG[currentOffice];
+                if (!cfg) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No office assigned. Queue unavailable.</td></tr>`;
+                    return;
+                }
+                query = query.in('current_status', cfg.statuses);
+            }
+
+            const { data: apps, error } = await query;
+
             if (error) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Error: ${error.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="text-danger py-3">Error loading queue: ${error.message}</td></tr>`;
                 return;
             }
 
-            if (data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center">Queue is empty.</td></tr>`;
+            const applicantIds = Array.from(new Set((apps || []).map(a => a.applicant_id).filter(Boolean)));
+            let profileMap = {};
+
+            if (applicantIds.length > 0) {
+                const { data: profiles } = await supabase
+                    .from('profiles')
+                    .select('id, first_name, middle_name, last_name, suffix')
+                    .in('id', applicantIds);
+
+                (profiles || []).forEach(p => {
+                    profileMap[p.id] = [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).join(' ');
+                });
+            }
+
+            loadedQueueRows = (apps || []).map(app => ({
+                ...app,
+                applicant_name: profileMap[app.applicant_id] || `${app.applicant_id.substring(0, 8)}...`
+            }));
+
+            renderQueueTable();
+        }
+
+        function renderQueueTable() {
+            const tbody = document.getElementById('employeeQueueBody');
+            const q = document.getElementById('queueSearchInput').value.trim().toLowerCase();
+
+            const filtered = loadedQueueRows.filter(app => {
+                if (!q) return true;
+                const ref = String(app.application_number || '').toLowerCase();
+                const name = String(app.applicant_name || '').toLowerCase();
+                const mv = String(app.vehicles?.mv_file_number || '').toLowerCase();
+                const plate = String(app.vehicles?.plate_number || '').toLowerCase();
+                return ref.includes(q) || name.includes(q) || mv.includes(q) || plate.includes(q);
+            });
+
+            document.getElementById('queueCountBadge').textContent = `${filtered.length} item(s)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No pending applications in this office queue.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = data.map(app => {
-                let actionButton = '';
-                
-                // Route to the correct module based on status
-                if (app.current_status === 'SUBMITTED' || app.current_status === 'DOCUMENT_VERIFICATION') {
-                    actionButton = `<a href="review.html?id=${app.id}" class="btn btn-sm btn-primary">Verify Docs (TFRB)</a>`;
-                } else if (app.current_status === 'FOR_INSPECTION' || app.current_status === 'FOR_REINSPECTION') {
-                    actionButton = `<a href="inspection.html?id=${app.id}" class="btn btn-sm btn-warning text-dark">Inspect (CTMO)</a>`;
-                } else if (app.current_status === 'FOR_PAYMENT') {
-                    actionButton = `<a href="payment.html?id=${app.id}" class="btn btn-sm btn-info text-dark">Process Payment (CTO)</a>`;
-                } else if (app.current_status === 'FOR_APPROVAL') {
-                    actionButton = `<a href="approval.html?id=${app.id}" class="btn btn-sm btn-success">Mayor Approval (CMO)</a>`;
-                } else if (app.current_status === 'APPROVED') {
-                    actionButton = `<span class="badge bg-success">Approved / MTOP Issued</span>`;
-                } else if (app.current_status === 'REJECTED' || app.current_status === 'INSPECTION_FAILED') {
-                    actionButton = `<span class="badge bg-danger">Closed (${app.current_status})</span>`;
+            tbody.innerHTML = filtered.map(app => {
+                const v = app.vehicles || {};
+                const unitDisplay = v.plate_number
+                    ? `<span class="fw-bold text-primary">${v.plate_number}</span>${v.mv_file_number ? `<div class="small text-muted font-monospace">MV: ${v.mv_file_number}</div>` : ''}`
+                    : `<span class="badge bg-secondary">Pending Plate</span>${v.mv_file_number ? `<div class="small text-muted font-monospace mt-1">MV: ${v.mv_file_number}</div>` : ''}`;
+
+                let actionCell = '';
+
+                if (currentRole === 'ADMIN') {
+                    if (app.current_status === 'SUBMITTED') {
+                        actionCell = `<span class="badge bg-primary-subtle text-primary border">Pending TFRB Review</span>`;
+                    } else if (app.current_status === 'FOR_INSPECTION' || app.current_status === 'FOR_REINSPECTION') {
+                        actionCell = `<span class="badge bg-warning-subtle text-dark border">Pending CTMO Inspection</span>`;
+                    } else if (app.current_status === 'FOR_PAYMENT') {
+                        actionCell = `<span class="badge bg-info-subtle text-dark border">Pending CTO Payment</span>`;
+                    } else if (app.current_status === 'FOR_APPROVAL') {
+                        actionCell = `<span class="badge bg-success-subtle text-success border">Pending CMO Approval</span>`;
+                    } else if (app.current_status === 'APPROVED') {
+                        actionCell = `<span class="badge bg-success">Approved / MTOP Issued</span>`;
+                    } else if (app.current_status === 'REJECTED' || app.current_status === 'INSPECTION_FAILED') {
+                        actionCell = `<span class="badge bg-danger">Closed (${app.current_status})</span>`;
+                    } else {
+                        actionCell = `<span class="text-muted small">${app.current_status}</span>`;
+                    }
                 } else {
-                    actionButton = `<span class="text-muted small">Awaiting next step</span>`;
+                    if (app.current_status === 'SUBMITTED') {
+                        actionCell = `<a href="review.html?id=${app.id}" class="btn btn-sm btn-primary fw-bold">Verify Docs (TFRB)</a>`;
+                    } else if (app.current_status === 'FOR_INSPECTION' || app.current_status === 'FOR_REINSPECTION') {
+                        actionCell = `<a href="inspection.html?id=${app.id}" class="btn btn-sm btn-warning text-dark fw-bold">Inspect (CTMO)</a>`;
+                    } else if (app.current_status === 'FOR_PAYMENT') {
+                        actionCell = `<a href="payment.html?id=${app.id}" class="btn btn-sm btn-info text-dark fw-bold">Process Payment (CTO)</a>`;
+                    } else if (app.current_status === 'FOR_APPROVAL') {
+                        actionCell = `<a href="approval.html?id=${app.id}" class="btn btn-sm btn-success fw-bold">Mayor Approval (CMO)</a>`;
+                    } else {
+                        actionCell = `<span class="text-muted small">Awaiting next step</span>`;
+                    }
                 }
 
                 return `
                 <tr>
                     <td class="fw-bold">${app.application_number}</td>
-                    <td class="text-muted small" title="${app.applicant_id}">${app.applicant_id.substring(0, 8)}...</td>
+                    <td class="fw-semibold">${app.applicant_name}</td>
+                    <td>${unitDisplay}</td>
                     <td><span class="badge bg-secondary">${app.transaction_type}</span></td>
                     <td>${getStatusBadge(app.current_status)}</td>
                     <td>${formatDate(app.submitted_at)}</td>
-                    <td>${actionButton}</td>
+                    <td class="text-end">${actionCell}</td>
                 </tr>
                 `;
             }).join('');

@@ -27,16 +27,18 @@
         <div class="container-fluid px-4">
             <a class="navbar-brand" href="dashboard.html">← Back to Queue</a>
             <span class="navbar-text text-white">
-                <i class="bi bi-qr-code-scan"></i> LGU Applicant QR Verification
+                <i class="bi bi-qr-code-scan"></i> LGU Applicant QR Verification & Routing Check
             </span>
         </div>
     </nav>
 
-    <div class="container mb-5">
+    <div class="container mb-5" id="mainVerifyContainer" style="display: none;">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="fw-bold mb-0">Applicant & Operator QR Verification</h4>
+                <div class="small text-muted">Scan an applicant's QR pass to verify identity, franchise status, and current LGU office assignment.</div>
             </div>
+            <span class="badge bg-info text-dark" id="currentOfficeBadge">OFFICE</span>
         </div>
 
         <div class="row g-4">
@@ -89,12 +91,22 @@
                             <i class="bi bi-qr-code text-muted" style="font-size: 3.5rem;"></i>
                             <h5 class="mt-3 fw-bold">Ready to Scan</h5>
                             <p class="text-muted small mb-0">
-                                Scan an applicant's QR pass or enter their Operator ID / Plate Number on the left to inspect their verified LGU profile, MTOP franchise status, tricycle unit photos, and application history.
+                                Scan an applicant's QR pass or enter their Operator ID / Plate Number on the left to check whether they are currently assigned to your office or still pending an earlier LGU step.
                             </p>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="container py-5" id="accessDeniedContainer" style="display: none;">
+        <div class="alert alert-danger shadow-sm">
+            <h5 class="alert-heading fw-bold"><i class="bi bi-shield-lock-fill"></i> Office Assignment Required</h5>
+            <p class="mb-3" id="accessDeniedMessage">
+                QR Verification is only available to staff assigned to TFRB, CTMO, CTO, or CMO.
+            </p>
+            <a href="dashboard.html" class="btn btn-dark btn-sm">← Back to Dashboard</a>
         </div>
     </div>
 
@@ -104,10 +116,87 @@
     <script>
         let html5QrCode = null;
         let isScanning = false;
+        let currentOffice = 'UNASSIGNED';
+        let currentRole = '';
+
+        const ALLOWED_OFFICES = ['TFRB', 'CTMO', 'CTO', 'CMO'];
+
+        const STATUS_ROUTING = {
+            'SUBMITTED': {
+                office: 'TFRB',
+                officeName: 'TFRB (Documentary Verification)',
+                stepOrder: 1,
+                actionLabel: 'Verify Docs (TFRB)',
+                actionUrl: (id) => `review.html?id=${id}`,
+                btnClass: 'btn-primary'
+            },
+            'DOCUMENT_VERIFICATION': {
+                office: 'TFRB',
+                officeName: 'TFRB (Documentary Verification)',
+                stepOrder: 1,
+                actionLabel: 'Verify Docs (TFRB)',
+                actionUrl: (id) => `review.html?id=${id}`,
+                btnClass: 'btn-primary'
+            },
+            'FOR_INSPECTION': {
+                office: 'CTMO',
+                officeName: 'CTMO (Traffic Office Unit Inspection)',
+                stepOrder: 2,
+                actionLabel: 'Inspect Unit (CTMO)',
+                actionUrl: (id) => `inspection.html?id=${id}`,
+                btnClass: 'btn-warning text-dark'
+            },
+            'FOR_REINSPECTION': {
+                office: 'CTMO',
+                officeName: 'CTMO (Traffic Office Re-Inspection)',
+                stepOrder: 2,
+                actionLabel: 'Re-Inspect Unit (CTMO)',
+                actionUrl: (id) => `inspection.html?id=${id}`,
+                btnClass: 'btn-warning text-dark'
+            },
+            'FOR_PAYMENT': {
+                office: 'CTO',
+                officeName: "CTO (City Treasurer's Office Payment)",
+                stepOrder: 3,
+                actionLabel: 'Record Payment (CTO)',
+                actionUrl: (id) => `payment.html?id=${id}`,
+                btnClass: 'btn-info text-dark'
+            },
+            'FOR_APPROVAL': {
+                office: 'CMO',
+                officeName: "CMO (City Mayor's Final Approval)",
+                stepOrder: 4,
+                actionLabel: 'Mayor Approval (CMO)',
+                actionUrl: (id) => `approval.html?id=${id}`,
+                btnClass: 'btn-success'
+            }
+        };
+
+        const OFFICE_STEP_ORDER = {
+            'TFRB': 1,
+            'CTMO': 2,
+            'CTO': 3,
+            'CMO': 4
+        };
 
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
+
+            currentRole = String(auth.profile?.account_type || '').toUpperCase();
+            currentOffice = String(auth.profile?.assigned_office || 'UNASSIGNED').toUpperCase();
+
+            if (currentRole === 'ADMIN' || !ALLOWED_OFFICES.includes(currentOffice)) {
+                document.getElementById('accessDeniedMessage').innerHTML =
+                    currentRole === 'ADMIN'
+                        ? 'Administrator accounts operate in read-only monitoring mode. QR verification is used by frontline LGU offices (<strong>TFRB, CTMO, CTO, CMO</strong>).'
+                        : `Your staff account is currently <strong>${escapeHtml(currentOffice)}</strong>. Ask an Administrator to assign you to TFRB, CTMO, CTO, or CMO.`;
+                document.getElementById('accessDeniedContainer').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('currentOfficeBadge').textContent = `${currentOffice} OFFICE`;
+            document.getElementById('mainVerifyContainer').style.display = 'block';
 
             const tokenParam = new URLSearchParams(window.location.search).get('token');
             if (tokenParam) {
@@ -179,7 +268,7 @@
                 <div class="card shadow-sm border-0 text-center py-5">
                     <div class="card-body">
                         <div class="spinner-border text-primary" role="status"></div>
-                        <p class="text-muted mt-2 mb-0">Verifying applicant record in LGU database...</p>
+                        <p class="text-muted mt-2 mb-0">Verifying applicant record and office routing...</p>
                     </div>
                 </div>
             `;
@@ -206,6 +295,64 @@
             renderVerifiedApplicant(data);
         }
 
+        function buildOfficeRoutingBanner(apps) {
+            const activeApp = (apps || []).find(a =>
+                !['APPROVED', 'REJECTED', 'INSPECTION_FAILED', 'CANCELLED', 'DRAFT'].includes(String(a.current_status || '').toUpperCase())
+            );
+
+            if (!activeApp) {
+                return `
+                    <div class="alert alert-secondary shadow-sm mb-4">
+                        <h6 class="fw-bold mb-1"><i class="bi bi-info-circle-fill"></i> No Active Application in Queue</h6>
+                        <p class="small mb-0">This operator does not currently have an in-progress application assigned to <strong>${escapeHtml(currentOffice)}</strong> or any other LGU office.</p>
+                    </div>
+                `;
+            }
+
+            const status = String(activeApp.current_status || '').toUpperCase();
+            const route = STATUS_ROUTING[status];
+
+            if (!route) {
+                return `
+                    <div class="alert alert-info shadow-sm mb-4">
+                        <h6 class="fw-bold mb-1">Active Application: ${escapeHtml(activeApp.application_number)}</h6>
+                        <p class="small mb-0">Current Stage: <strong>${escapeHtml(status)}</strong></p>
+                    </div>
+                `;
+            }
+
+            if (route.office === currentOffice) {
+                return `
+                    <div class="alert alert-success border-success shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill"></i> Assigned to Your Office (${escapeHtml(currentOffice)})</h6>
+                            <p class="small mb-0">
+                                Application <strong>${escapeHtml(activeApp.application_number)}</strong> (${escapeHtml(activeApp.transaction_type)}) is cleared and ready for <strong>${escapeHtml(route.officeName)}</strong>.
+                            </p>
+                        </div>
+                        <a href="${route.actionUrl(activeApp.id)}" class="btn ${route.btnClass} fw-bold">
+                            ${escapeHtml(route.actionLabel)} →
+                        </a>
+                    </div>
+                `;
+            }
+
+            const myStep = OFFICE_STEP_ORDER[currentOffice] || 99;
+            const guidance = route.stepOrder < myStep
+                ? `Please instruct the applicant to proceed to <strong>${escapeHtml(route.officeName)}</strong> first before returning to <strong>${escapeHtml(currentOffice)}</strong>.`
+                : `This application has already passed <strong>${escapeHtml(currentOffice)}</strong> and is now waiting at <strong>${escapeHtml(route.officeName)}</strong>.`;
+
+            return `
+                <div class="alert alert-warning border-warning shadow-sm mb-4">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill"></i> Not Assigned to ${escapeHtml(currentOffice)} Yet</h6>
+                    <p class="small mb-1">
+                        Application <strong>${escapeHtml(activeApp.application_number)}</strong> (${escapeHtml(activeApp.transaction_type)}) is currently assigned to <strong>${escapeHtml(route.officeName)}</strong> (Status: <code>${escapeHtml(status)}</code>).
+                    </p>
+                    <p class="small mb-0">${guidance}</p>
+                </div>
+            `;
+        }
+
         async function renderVerifiedApplicant(data) {
             const p = data.profile;
             const vehicles = data.vehicles || [];
@@ -214,6 +361,7 @@
 
             const fullName = [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).join(' ');
             const fullAddress = [p.address, p.barangay ? `Brgy. ${p.barangay}` : '', 'Tayabas City'].filter(Boolean).join(', ');
+            const routingBannerHtml = buildOfficeRoutingBanner(apps);
 
             const mtopHtml = mtops.length > 0
                 ? mtops.map(m => {
@@ -246,7 +394,7 @@
                         <tbody>
                             ${vehicles.map(v => `
                                 <tr>
-                                    <td class="fw-bold text-primary">${escapeHtml(v.plate_number)}</td>
+                                    <td class="fw-bold text-primary">${escapeHtml(v.plate_number || 'Pending Plate')}</td>
                                     <td>${escapeHtml(v.make)} ${escapeHtml(v.model)} ${v.year_model ? '(' + v.year_model + ')' : ''}</td>
                                     <td>${escapeHtml(v.color || 'N/A')}</td>
                                     <td class="small font-monospace">${escapeHtml(v.engine_number)} / ${escapeHtml(v.chassis_number)}</td>
@@ -266,29 +414,31 @@
                                 <th>Ref Number</th>
                                 <th>Type</th>
                                 <th>Plate</th>
-                                <th>Status</th>
+                                <th>Assigned Office & Status</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${apps.map(a => {
-                                let actionLink = '';
-                                if (a.current_status === 'SUBMITTED' || a.current_status === 'DOCUMENT_VERIFICATION') {
-                                    actionLink = `<a href="review.html?id=${a.id}" class="btn btn-primary btn-sm py-0">Verify Docs</a>`;
-                                } else if (a.current_status === 'FOR_INSPECTION' || a.current_status === 'FOR_REINSPECTION') {
-                                    actionLink = `<a href="inspection.html?id=${a.id}" class="btn btn-warning btn-sm py-0">Inspect Unit</a>`;
-                                } else if (a.current_status === 'FOR_PAYMENT') {
-                                    actionLink = `<a href="payment.html?id=${a.id}" class="btn btn-info btn-sm py-0">Record Payment</a>`;
-                                } else if (a.current_status === 'FOR_APPROVAL') {
-                                    actionLink = `<a href="approval.html?id=${a.id}" class="btn btn-success btn-sm py-0">Approve</a>`;
+                                const st = String(a.current_status || '').toUpperCase();
+                                const route = STATUS_ROUTING[st];
+                                let actionHtml = '<span class="text-muted small">Completed</span>';
+
+                                if (route) {
+                                    if (route.office === currentOffice) {
+                                        actionHtml = `<a href="${route.actionUrl(a.id)}" class="btn ${route.btnClass} btn-sm py-0 fw-bold">${escapeHtml(route.actionLabel)}</a>`;
+                                    } else {
+                                        actionHtml = `<span class="badge bg-light text-dark border">With ${escapeHtml(route.office)}</span>`;
+                                    }
                                 }
+
                                 return `
                                     <tr>
                                         <td class="fw-bold">${escapeHtml(a.application_number)}</td>
                                         <td><span class="badge bg-secondary">${escapeHtml(a.transaction_type)}</span></td>
-                                        <td>${escapeHtml(a.plate_number || 'N/A')}</td>
-                                        <td><span class="badge bg-dark">${escapeHtml(a.current_status)}</span></td>
-                                        <td>${actionLink || '<span class="text-muted small">Completed</span>'}</td>
+                                        <td>${escapeHtml(a.plate_number || 'Pending Plate')}</td>
+                                        <td><span class="badge bg-dark">${escapeHtml(st)}</span></td>
+                                        <td>${actionHtml}</td>
                                     </tr>
                                 `;
                             }).join('')}
@@ -298,6 +448,8 @@
                 : '<p class="text-muted small mb-0">No applications submitted yet.</p>';
 
             document.getElementById('resultContainer').innerHTML = `
+                ${routingBannerHtml}
+
                 <!-- Verified Applicant Profile Card -->
                 <div class="card shadow-sm border-success mb-4">
                     <div class="card-header bg-success text-white py-3 d-flex justify-content-between align-items-center">
@@ -331,7 +483,7 @@
                     <div class="card-body">${mtopHtml}</div>
                 </div>
 
-                <!-- Registered Vehicles & Unit Photos -->
+                <!-- Registered Vehicles & Unit Photos (CTMO Only) -->
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-bicycle"></i> Registered Tricycle Units</h6>
@@ -351,7 +503,7 @@
                 </div>
             `;
 
-            if (apps.length > 0) {
+            if (apps.length > 0 && currentOffice === 'CTMO') {
                 loadLatestUnitPhotos(apps[0].id);
             }
         }
@@ -382,7 +534,7 @@
             }));
 
             photoDiv.innerHTML = `
-                <div class="small fw-bold text-muted mb-2">Latest Submitted Tricycle Unit Photos:</div>
+                <div class="small fw-bold text-muted mb-2">Latest CTMO Inspection Tricycle Photos:</div>
                 <div class="row g-2">${thumbs.join('')}</div>
             `;
         }

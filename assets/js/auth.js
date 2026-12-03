@@ -47,7 +47,7 @@ async function checkAuthAndRoute() {
 
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, account_type, first_name, middle_name, last_name, email, account_status')
+        .select('id, account_type, assigned_office, first_name, middle_name, last_name, email, account_status')
         .eq('id', session.user.id)
         .single();
 
@@ -64,22 +64,62 @@ async function checkAuthAndRoute() {
         return null;
     }
 
-    const path = window.location.pathname.replace(/\\/g, '/');
+    const accountType = String(profile.account_type || 'APPLICANT').toUpperCase();
+    const assignedOffice = String(profile.assigned_office || 'UNASSIGNED').toUpperCase();
+    const path = window.location.pathname.replace(/\\/g, '/').toLowerCase();
 
-    // Enforce portal separation by account_type
-    if (path.includes('/admin/') && profile.account_type !== 'ADMIN') {
-        window.location.href = getDashboardUrl(profile.account_type);
+    // 1. Enforce portal separation by account_type
+    if (path.includes('/admin/') && accountType !== 'ADMIN') {
+        window.location.href = getDashboardUrl(accountType);
         return null;
     }
 
-    if (path.includes('/employee/') && !['EMPLOYEE', 'ADMIN'].includes(profile.account_type)) {
-        window.location.href = getDashboardUrl(profile.account_type);
+    if (path.includes('/employee/') && !['EMPLOYEE', 'ADMIN'].includes(accountType)) {
+        window.location.href = getDashboardUrl(accountType);
         return null;
     }
 
-    if (path.includes('/applicant/') && profile.account_type !== 'APPLICANT') {
-        window.location.href = getDashboardUrl(profile.account_type);
+    if (path.includes('/applicant/') && accountType !== 'APPLICANT') {
+        window.location.href = getDashboardUrl(accountType);
         return null;
+    }
+
+    // 2. Block ADMIN from intervening in workflow processing pages
+    const processingPages = ['review.html', 'inspection.html', 'payment.html', 'approval.html'];
+    if (accountType === 'ADMIN' && processingPages.some(page => path.endsWith(page))) {
+        alert('Admin accounts do not process applications directly. Redirecting to Admin Console.');
+        window.location.href = '../admin/employees.html';
+        return null;
+    }
+
+    // 3. Enforce per-office restrictions on EMPLOYEE accounts
+    if (accountType === 'EMPLOYEE') {
+        const pageOfficeMap = {
+            'review.html': 'TFRB',
+            'inspection.html': 'CTMO',
+            'payment.html': 'CTO',
+            'approval.html': 'CMO'
+        };
+        for (const [pageName, requiredOffice] of Object.entries(pageOfficeMap)) {
+            if (path.endsWith(pageName) && assignedOffice !== requiredOffice) {
+                alert(`Access denied: Only ${requiredOffice} staff can access this module.`);
+                window.location.href = 'dashboard.html';
+                return null;
+            }
+        }
+    }
+
+    // 4. On employee pages, show "← Admin Console" button ONLY to ADMIN (never to EMPLOYEE)
+    if (accountType === 'ADMIN' && path.includes('/employee/')) {
+        const navRight = document.querySelector('.navbar .d-flex');
+        if (navRight && !document.getElementById('btnBackToAdmin')) {
+            const backBtn = document.createElement('a');
+            backBtn.id = 'btnBackToAdmin';
+            backBtn.href = '../admin/employees.html';
+            backBtn.className = 'btn btn-warning btn-sm fw-bold';
+            backBtn.innerHTML = '<i class="bi bi-shield-lock-fill"></i> ← Admin Console';
+            navRight.prepend(backBtn);
+        }
     }
 
     return { session, user: session.user, profile };

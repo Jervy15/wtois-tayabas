@@ -18,6 +18,13 @@
         .unit-photo-card img:hover {
             transform: scale(1.02);
         }
+        .upload-preview-thumb {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -30,7 +37,7 @@
 
     <div class="container mb-5">
         <div class="row g-4">
-            <!-- Left Column: Vehicle Details + Uploaded Tricycle Unit Photos -->
+            <!-- Left Column: Vehicle Details + CTMO Photo Upload & Gallery -->
             <div class="col-lg-7">
                 <!-- Application & Vehicle Card -->
                 <div class="card shadow-sm mb-4">
@@ -42,10 +49,32 @@
                     </div>
                 </div>
 
+                <!-- CTMO Capture / Upload Inspection Photos -->
+                <div class="card shadow-sm border-primary mb-4" id="ctmoPhotoUploadCard">
+                    <div class="card-header bg-primary text-white py-3">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-camera-fill"></i> Capture / Upload Inspection Photos (CTMO)</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-3">
+                            As the Traffic Office inspector, upload 1 to 4 clear photos taken during physical inspection (JPG, PNG, or WebP, max 5MB each). These photos are visible only to CTMO and authorized LGU reviewers.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Select or Capture Tricycle Unit Photo(s)</label>
+                            <input type="file" id="ctmoPhotoInput" class="form-control form-control-sm"
+                                   accept="image/jpeg,image/png,image/webp" capture="environment" multiple>
+                        </div>
+                        <div id="ctmoUploadPreviewGrid" class="row g-2 mb-3"></div>
+                        <div id="ctmoUploadStatus" class="small mb-2" style="display: none;"></div>
+                        <button type="button" id="btnUploadCtmoPhotos" class="btn btn-primary btn-sm fw-bold">
+                            <i class="bi bi-cloud-upload"></i> Upload Inspection Photos
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Visual Vehicle Photo Gallery -->
                 <div class="card shadow-sm">
                     <div class="card-header bg-white py-3">
-                        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-images text-primary"></i> Submitted Tricycle Unit Photos</h5>
+                        <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-images text-primary"></i> Recorded Tricycle Unit Photos</h5>
                     </div>
                     <div class="card-body" id="tricyclePhotosContainer">
                         <div class="text-center py-3">
@@ -65,7 +94,7 @@
                     <div class="card-body">
                         <form id="inspectionForm">
                             <div class="alert alert-secondary small">
-                                Review both the physical tricycle unit at the New City Hall Traffic Office and the uploaded vehicle photographs before recording your official inspection finding.
+                                Inspect the physical tricycle unit at the New City Hall Traffic Office and upload inspection photographs before recording your official finding.
                             </div>
 
                             <div class="mb-3">
@@ -73,7 +102,7 @@
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="chkPhotosMatch" required>
                                     <label class="form-check-label small" for="chkPhotosMatch">
-                                        Uploaded tricycle unit images match the physical vehicle, plate number, and sidecar details.
+                                        Inspection photos match the physical tricycle unit, MV file / plate number, and sidecar details.
                                     </label>
                                 </div>
                                 <div class="form-check mt-2">
@@ -89,7 +118,7 @@
                                 <select id="inspectionResult" class="form-select" required>
                                     <option value="">-- Select Official Result --</option>
                                     <option value="PASSED">PASSED — Forward to City Treasurer's Office (CTO)</option>
-                                    <option value="FOR_REINSPECTION">FOR REINSPECTION — Needs Repair / Clearer Photos</option>
+                                    <option value="FOR_REINSPECTION">FOR REINSPECTION — Needs Repair / Re-inspection</option>
                                     <option value="FAILED">FAILED — Does Not Meet Safety Standards</option>
                                 </select>
                             </div>
@@ -129,19 +158,42 @@
     <script src="../assets/js/utils.js"></script>
     <script src="../assets/js/auth.js"></script>
     <script>
+        const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5MB
+        const ALLOWED_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+
         let currentAppId = new URLSearchParams(window.location.search).get('id');
+        let currentUserId = null;
+        let currentApplicantId = null;
+        let stagedCtmoPhotos = [];
+
+        function generateSafeUuid() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
 
+            const { data: { user } } = await supabase.auth.getUser();
+            currentUserId = user?.id || null;
+
             if (!currentAppId) {
                 document.getElementById('appDetailsContainer').innerHTML = '<div class="alert alert-danger">No application ID provided.</div>';
                 document.getElementById('inspectionForm').style.display = 'none';
+                document.getElementById('ctmoPhotoUploadCard').style.display = 'none';
                 return;
             }
-            loadInspectionDetails();
-            loadTricyclePhotos();
+
+            await loadInspectionDetails();
+            await loadTricyclePhotos();
+            setupCtmoPhotoUpload();
         });
 
         async function loadInspectionDetails() {
@@ -149,7 +201,7 @@
                 .from('applications')
                 .select(`
                     application_number, current_status, transaction_type, remarks, applicant_id,
-                    vehicles ( plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number )
+                    vehicles ( mv_file_number, plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number )
                 `)
                 .eq('id', currentAppId)
                 .single();
@@ -157,8 +209,11 @@
             if (appError) {
                 document.getElementById('appDetailsContainer').innerHTML = `<div class="alert alert-danger">App Error: ${appError.message}</div>`;
                 document.getElementById('inspectionForm').style.display = 'none';
+                document.getElementById('ctmoPhotoUploadCard').style.display = 'none';
                 return;
             }
+
+            currentApplicantId = appData.applicant_id;
 
             const { data: profileData } = await supabase
                 .from('profiles')
@@ -169,25 +224,214 @@
             if (!['FOR_INSPECTION', 'FOR_REINSPECTION'].includes(appData.current_status)) {
                 document.getElementById('appDetailsContainer').innerHTML = `<div class="alert alert-warning">This application is currently in stage: <strong>${appData.current_status}</strong>. It is not awaiting inspection.</div>`;
                 document.getElementById('inspectionForm').style.display = 'none';
+                document.getElementById('ctmoPhotoUploadCard').style.display = 'none';
                 return;
             }
 
             const firstName = profileData ? profileData.first_name : 'Unknown';
             const lastName = profileData ? profileData.last_name : '';
             const v = appData.vehicles || {};
+            const plateDisplay = v.plate_number
+                ? `<span class="fw-bold fs-5 text-primary">${v.plate_number}</span>`
+                : `<span class="badge bg-secondary">For Registration / Pending Plate</span>`;
 
             document.getElementById('appDetailsContainer').innerHTML = `
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Application Ref</div><div class="col-sm-8 fw-bold">${appData.application_number} <span class="badge bg-secondary ms-1">${appData.transaction_type}</span></div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Operator Name</div><div class="col-sm-8 fw-bold">${firstName} ${lastName}</div></div>
                 <div class="row mb-3"><div class="col-sm-4 text-muted">Address</div><div class="col-sm-8">${profileData?.address || 'N/A'}</div></div>
                 <hr>
-                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8 fw-bold fs-5 text-primary">${v.plate_number || 'N/A'}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">MV File Number</div><div class="col-sm-8 fw-bold font-monospace text-dark">${v.mv_file_number || 'N/A'}</div></div>
+                <div class="row mb-2"><div class="col-sm-4 text-muted">Plate Number</div><div class="col-sm-8">${plateDisplay}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Make / Model</div><div class="col-sm-8">${v.make || ''} ${v.model || ''} ${v.year_model ? '(' + v.year_model + ')' : ''}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Unit Color</div><div class="col-sm-8">${v.color || 'Not specified'}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Engine Number</div><div class="col-sm-8 font-monospace">${v.engine_number || 'N/A'}</div></div>
                 <div class="row mb-2"><div class="col-sm-4 text-muted">Chassis Number</div><div class="col-sm-8 font-monospace">${v.chassis_number || 'N/A'}</div></div>
                 <div class="row mb-0"><div class="col-sm-4 text-muted">Motor Number</div><div class="col-sm-8 font-monospace">${v.motor_number || 'N/A'}</div></div>
             `;
+        }
+
+        function renderStagedPreviews() {
+            const previewGrid = document.getElementById('ctmoUploadPreviewGrid');
+            previewGrid.innerHTML = '';
+
+            stagedCtmoPhotos.forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const col = document.createElement('div');
+                    col.className = 'col-6 col-md-3';
+                    col.innerHTML = `
+                        <div class="border rounded p-1 bg-white text-center position-relative">
+                            <button type="button"
+                                    class="btn btn-danger btn-sm py-0 px-1 position-absolute top-0 end-0 m-1"
+                                    title="Remove photo before uploading"
+                                    onclick="removeStagedPhoto(${idx})">
+                                <i class="bi bi-x"></i>
+                            </button>
+                            <img src="${e.target.result}" class="upload-preview-thumb mb-1" alt="Preview ${idx + 1}">
+                            <div class="text-truncate small fw-bold">${file.name}</div>
+                        </div>
+                    `;
+                    previewGrid.appendChild(col);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeStagedPhoto(index) {
+            stagedCtmoPhotos.splice(index, 1);
+            if (stagedCtmoPhotos.length === 0) {
+                document.getElementById('ctmoPhotoInput').value = '';
+            }
+            renderStagedPreviews();
+        }
+
+        function setupCtmoPhotoUpload() {
+            const input = document.getElementById('ctmoPhotoInput');
+            const previewGrid = document.getElementById('ctmoUploadPreviewGrid');
+            const btnUpload = document.getElementById('btnUploadCtmoPhotos');
+            const statusBox = document.getElementById('ctmoUploadStatus');
+
+            input.addEventListener('change', () => {
+                statusBox.style.display = 'none';
+                const incoming = Array.from(input.files || []);
+                if (incoming.length === 0) return;
+
+                const validFiles = [];
+                for (const file of incoming) {
+                    if (!ALLOWED_PHOTO_MIMES.includes(file.type)) {
+                        statusBox.className = 'alert alert-danger py-2 small mb-2';
+                        statusBox.textContent = `"${file.name}" must be JPG, PNG, or WebP.`;
+                        statusBox.style.display = 'block';
+                        continue;
+                    }
+                    if (file.size > MAX_PHOTO_SIZE) {
+                        statusBox.className = 'alert alert-danger py-2 small mb-2';
+                        statusBox.textContent = `"${file.name}" exceeds the 5MB size limit.`;
+                        statusBox.style.display = 'block';
+                        continue;
+                    }
+                    validFiles.push(file);
+                }
+
+                const combined = [...stagedCtmoPhotos, ...validFiles];
+                if (combined.length > 4) {
+                    stagedCtmoPhotos = combined.slice(0, 4);
+                    statusBox.className = 'alert alert-warning py-2 small mb-2';
+                    statusBox.textContent = 'Maximum of 4 inspection photos allowed; extra files were trimmed. Click ✕ on any photo to swap it.';
+                    statusBox.style.display = 'block';
+                } else {
+                    stagedCtmoPhotos = combined;
+                }
+
+                input.value = '';
+                renderStagedPreviews();
+            });
+
+            btnUpload.addEventListener('click', async () => {
+                statusBox.style.display = 'none';
+
+                if (stagedCtmoPhotos.length === 0) {
+                    statusBox.className = 'alert alert-warning py-2 small mb-2';
+                    statusBox.textContent = 'Please select at least 1 tricycle inspection photo first.';
+                    statusBox.style.display = 'block';
+                    return;
+                }
+
+                if (stagedCtmoPhotos.length > 4) {
+                    statusBox.className = 'alert alert-warning py-2 small mb-2';
+                    statusBox.textContent = 'Maximum of 4 photos allowed per upload.';
+                    statusBox.style.display = 'block';
+                    return;
+                }
+
+                const origHtml = btnUpload.innerHTML;
+                btnUpload.disabled = true;
+                btnUpload.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading...';
+
+                try {
+                    const folderOwner = currentApplicantId || currentUserId;
+                    const uploadedCount = stagedCtmoPhotos.length;
+
+                    for (const file of stagedCtmoPhotos) {
+                        const ext = file.name.split('.').pop().toLowerCase();
+                        const storagePath = `${folderOwner}/${currentAppId}/CTMO_PHOTO_${generateSafeUuid()}.${ext}`;
+
+                        const { error: uploadError } = await supabase.storage
+                            .from('application-documents')
+                            .upload(storagePath, file, {
+                                contentType: file.type,
+                                upsert: false
+                            });
+
+                        if (uploadError) {
+                            throw new Error(`Storage error (${file.name}): ${uploadError.message}`);
+                        }
+
+                        const { error: dbError } = await supabase
+                            .from('application_documents')
+                            .insert({
+                                application_id: currentAppId,
+                                document_type: 'TRICYCLE_UNIT_PHOTO',
+                                storage_path: storagePath,
+                                original_file_name: file.name,
+                                mime_type: file.type,
+                                file_size: file.size,
+                                verification_status: 'VERIFIED',
+                                uploaded_by: currentUserId
+                            });
+
+                        if (dbError) {
+                            throw new Error(`Database error (${file.name}): ${dbError.message}`);
+                        }
+                    }
+
+                    stagedCtmoPhotos = [];
+                    input.value = '';
+                    previewGrid.innerHTML = '';
+                    statusBox.className = 'alert alert-success py-2 small mb-2';
+                    statusBox.textContent = `${uploadedCount} inspection photo(s) uploaded and recorded.`;
+                    statusBox.style.display = 'block';
+                    await loadTricyclePhotos();
+                } catch (err) {
+                    statusBox.className = 'alert alert-danger py-2 small mb-2';
+                    statusBox.textContent = err.message;
+                    statusBox.style.display = 'block';
+                } finally {
+                    btnUpload.disabled = false;
+                    btnUpload.innerHTML = origHtml;
+                }
+            });
+        }
+
+        async function deleteRecordedPhoto(docId, storagePath, label) {
+            if (!confirm(`Delete ${label}? This will remove the photo from the inspection record.`)) return;
+
+            try {
+                if (storagePath) {
+                    const { error: storageErr } = await supabase.storage
+                        .from('application-documents')
+                        .remove([storagePath]);
+
+                    if (storageErr) {
+                        console.warn('Storage remove warning:', storageErr.message);
+                    }
+                }
+
+                const { data: deletedRows, error: dbErr } = await supabase
+                    .from('application_documents')
+                    .delete()
+                    .eq('id', docId)
+                    .select('id');
+
+                if (dbErr) throw dbErr;
+                if (!deletedRows || deletedRows.length === 0) {
+                    throw new Error('Could not delete record (check DELETE policy on application_documents).');
+                }
+
+                await loadTricyclePhotos();
+            } catch (err) {
+                alert('Failed to delete photo: ' + err.message);
+            }
         }
 
         async function loadTricyclePhotos() {
@@ -207,8 +451,8 @@
 
             if (!docs || docs.length === 0) {
                 container.innerHTML = `
-                    <div class="alert alert-warning small mb-0">
-                        <i class="bi bi-exclamation-triangle"></i> No tricycle unit photos were uploaded for this application. You may mark it <strong>For Reinspection</strong> if visual photos are required before clearance.
+                    <div class="alert alert-info small mb-0">
+                        <i class="bi bi-camera"></i> No inspection photos recorded yet for this tricycle unit. Use the upload box above to attach photos taken during physical inspection.
                     </div>
                 `;
                 return;
@@ -221,20 +465,29 @@
 
                 const imgUrl = signedData?.signedUrl || '';
                 const safeName = (doc.original_file_name || `Photo ${idx + 1}`).replace(/'/g, "\\'");
+                const safePath = (doc.storage_path || '').replace(/'/g, "\\'");
+                const photoLabel = `Unit Photo #${idx + 1}`;
 
                 return `
                     <div class="col-sm-6">
                         <div class="card unit-photo-card h-100 border">
                             <img src="${imgUrl}" class="card-img-top" alt="Tricycle Unit Photo ${idx + 1}"
                                  onclick="openZoomModal('${imgUrl}', '${safeName}')">
-                            <div class="card-body p-2 d-flex justify-content-between align-items-center bg-white">
+                            <div class="card-body p-2 d-flex justify-content-between align-items-center gap-1 bg-white">
                                 <span class="small text-truncate fw-bold" title="${doc.original_file_name}">
-                                    <i class="bi bi-camera"></i> Unit Photo #${idx + 1}
+                                    <i class="bi bi-camera"></i> ${photoLabel}
                                 </span>
-                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
-                                        onclick="openZoomModal('${imgUrl}', '${safeName}')">
-                                    Enlarge
-                                </button>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2"
+                                            onclick="openZoomModal('${imgUrl}', '${safeName}')">
+                                        Enlarge
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2"
+                                            title="Delete this inspection photo"
+                                            onclick="deleteRecordedPhoto('${doc.id}', '${safePath}', '${photoLabel}')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -242,7 +495,7 @@
             }));
 
             container.innerHTML = `
-                <p class="small text-muted mb-3">Click any photograph below to inspect the tricycle unit in full resolution:</p>
+                <p class="small text-muted mb-3">Click any photograph below to inspect in full resolution, or use <strong>Delete</strong> to remove an incorrect image:</p>
                 <div class="row g-3">${photoCards.join('')}</div>
             `;
         }
