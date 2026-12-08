@@ -48,8 +48,11 @@
                 <span id="officeHeaderBadge" class="badge bg-secondary" style="display: none;"></span>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap" id="navbarActions">
+                <a href="print-permit.html" class="btn btn-outline-light btn-sm fw-bold">
+                    <i class="bi bi-printer"></i> Print MTOP Permit
+                </a>
                 <a href="reports.html" class="btn btn-outline-warning btn-sm fw-bold">
-                    <i class="bi bi-bar-chart-line"></i> Registry & Reports
+                    <i class="bi bi-bar-chart-line"></i> Registry &amp; Reports
                 </a>
                 <a href="verify-applicant.html" id="btnScanQr" class="btn btn-outline-info btn-sm fw-bold" style="display: none;">Scan Applicant QR</a>
                 <button type="button" class="btn btn-sm btn-outline-light" onclick="logout()">Secure Logout</button>
@@ -78,6 +81,7 @@
             </div>
         </div>
 
+        <!-- Primary Office Processing Queue -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h4 class="mb-0 fw-bold" id="queueHeading">Application Processing Queue</h4>
@@ -89,7 +93,7 @@
             </div>
         </div>
 
-        <div class="card shadow-sm">
+        <div class="card shadow-sm mb-5">
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
@@ -111,6 +115,56 @@
                 </div>
             </div>
         </div>
+
+        <!-- TFRB-Only: Live Applicant Office & Workflow Tracker -->
+        <div id="tfrbApplicantTrackerSection" style="display: none;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="mb-0 fw-bold">
+                        <i class="bi bi-diagram-3-fill text-primary"></i> Live Applicant Office Tracker (All Offices)
+                    </h4>
+                    <div class="small text-muted">
+                        Track where every active applicant currently is across TFRB, CTMO, CTO, and CMO.
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <select id="trackerOfficeFilter" class="form-select form-select-sm" style="width: 190px;">
+                        <option value="ALL">All Offices / Stages</option>
+                        <option value="TFRB">At TFRB (Submitted)</option>
+                        <option value="CTMO">At CTMO (Inspection)</option>
+                        <option value="CTO">At CTO (Payment)</option>
+                        <option value="CMO">At CMO (Mayor Approval)</option>
+                        <option value="COMPLETED">Approved / MTOP Issued</option>
+                        <option value="CLOSED">Returned / Rejected / Failed</option>
+                    </select>
+                    <input type="text" id="trackerSearchInput" class="form-control form-control-sm" style="width: 230px;" placeholder="Search applicant, ref #, plate...">
+                    <span class="badge bg-primary fs-6" id="trackerCountBadge">0</span>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light border-bottom">
+                                <tr>
+                                    <th>Ref Number</th>
+                                    <th>Applicant</th>
+                                    <th>MV File / Plate</th>
+                                    <th>Type</th>
+                                    <th>Current Office</th>
+                                    <th>Workflow Status</th>
+                                    <th>Date Submitted</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tfrbTrackerBody">
+                                <tr><td colspan="7" class="text-center py-4 text-muted">Loading applicant office states...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="../assets/js/supabase.js"></script>
@@ -121,6 +175,7 @@
         let currentRole = '';
         let currentOffice = 'UNASSIGNED';
         let loadedQueueRows = [];
+        let allSystemAppsRows = [];
 
         const OFFICE_CONFIG = {
             'TFRB': {
@@ -144,6 +199,65 @@
                 subtitle: 'Showing paid applications awaiting final franchise decision and MTOP issuance.'
             }
         };
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getOfficeForStatus(status) {
+            const st = String(status || '').toUpperCase();
+            if (st === 'SUBMITTED') {
+                return {
+                    code: 'TFRB',
+                    group: 'TFRB',
+                    label: 'TFRB (Doc Review)',
+                    badgeClass: 'bg-primary'
+                };
+            }
+            if (st === 'FOR_INSPECTION' || st === 'FOR_REINSPECTION') {
+                return {
+                    code: 'CTMO',
+                    group: 'CTMO',
+                    label: 'CTMO (Inspection)',
+                    badgeClass: 'bg-warning text-dark'
+                };
+            }
+            if (st === 'FOR_PAYMENT') {
+                return {
+                    code: 'CTO',
+                    group: 'CTO',
+                    label: 'CTO (Payment)',
+                    badgeClass: 'bg-info text-dark'
+                };
+            }
+            if (st === 'FOR_APPROVAL') {
+                return {
+                    code: 'CMO',
+                    group: 'CMO',
+                    label: 'CMO (Mayor Approval)',
+                    badgeClass: 'bg-dark'
+                };
+            }
+            if (st === 'APPROVED') {
+                return {
+                    code: 'RELEASED',
+                    group: 'COMPLETED',
+                    label: 'Completed / MTOP Issued',
+                    badgeClass: 'bg-success'
+                };
+            }
+            return {
+                code: 'CLOSED',
+                group: 'CLOSED',
+                label: 'Closed / Action Needed',
+                badgeClass: 'bg-danger'
+            };
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
@@ -176,6 +290,10 @@
                     officeBadge.style.display = 'inline-block';
                     document.getElementById('queueHeading').textContent = cfg.title;
                     document.getElementById('queueSubtitle').textContent = cfg.subtitle;
+
+                    if (currentOffice === 'TFRB') {
+                        document.getElementById('tfrbApplicantTrackerSection').style.display = 'block';
+                    }
                 } else {
                     document.getElementById('unassignedOfficeBanner').style.display = 'block';
                     document.getElementById('queueSubtitle').textContent = 'No LGU office assigned to your account.';
@@ -183,7 +301,14 @@
             }
 
             document.getElementById('queueSearchInput').addEventListener('input', renderQueueTable);
-            await Promise.all([loadOfficeAnalytics(), loadQueue()]);
+            document.getElementById('trackerOfficeFilter').addEventListener('change', renderTfrbTrackerTable);
+            document.getElementById('trackerSearchInput').addEventListener('input', renderTfrbTrackerTable);
+
+            const tasks = [loadOfficeAnalytics(), loadQueue()];
+            if (currentRole !== 'ADMIN' && currentOffice === 'TFRB') {
+                tasks.push(loadTfrbApplicantTracker());
+            }
+            await Promise.all(tasks);
         });
 
         function renderKpiCards(cards) {
@@ -332,6 +457,23 @@
             }
         }
 
+        async function fetchProfilesMapForApps(apps) {
+            const applicantIds = Array.from(new Set((apps || []).map(a => a.applicant_id).filter(Boolean)));
+            const profileMap = {};
+
+            if (applicantIds.length > 0) {
+                const { data: profiles } = await supabase
+                    .from('profiles')
+                    .select('id, first_name, middle_name, last_name, suffix')
+                    .in('id', applicantIds);
+
+                (profiles || []).forEach(p => {
+                    profileMap[p.id] = [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).join(' ');
+                });
+            }
+            return profileMap;
+        }
+
         async function loadQueue() {
             const tbody = document.getElementById('employeeQueueBody');
 
@@ -356,23 +498,11 @@
             const { data: apps, error } = await query;
 
             if (error) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-danger py-3">Error loading queue: ${error.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="text-danger py-3">Error loading queue: ${escapeHtml(error.message)}</td></tr>`;
                 return;
             }
 
-            const applicantIds = Array.from(new Set((apps || []).map(a => a.applicant_id).filter(Boolean)));
-            let profileMap = {};
-
-            if (applicantIds.length > 0) {
-                const { data: profiles } = await supabase
-                    .from('profiles')
-                    .select('id, first_name, middle_name, last_name, suffix')
-                    .in('id', applicantIds);
-
-                (profiles || []).forEach(p => {
-                    profileMap[p.id] = [p.first_name, p.middle_name, p.last_name, p.suffix].filter(Boolean).join(' ');
-                });
-            }
+            const profileMap = await fetchProfilesMapForApps(apps || []);
 
             loadedQueueRows = (apps || []).map(app => ({
                 ...app,
@@ -380,6 +510,78 @@
             }));
 
             renderQueueTable();
+        }
+
+        async function loadTfrbApplicantTracker() {
+            const tbody = document.getElementById('tfrbTrackerBody');
+            const { data: apps, error } = await supabase
+                .from('applications')
+                .select(`
+                    id, application_number, applicant_id, transaction_type, current_status, submitted_at,
+                    vehicles ( mv_file_number, plate_number )
+                `)
+                .neq('current_status', 'DRAFT')
+                .order('submitted_at', { ascending: false });
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-danger py-3">Error loading applicant tracker: ${escapeHtml(error.message)}</td></tr>`;
+                return;
+            }
+
+            const profileMap = await fetchProfilesMapForApps(apps || []);
+            allSystemAppsRows = (apps || []).map(app => ({
+                ...app,
+                applicant_name: profileMap[app.applicant_id] || `${app.applicant_id.substring(0, 8)}...`,
+                officeInfo: getOfficeForStatus(app.current_status)
+            }));
+
+            renderTfrbTrackerTable();
+        }
+
+        function renderTfrbTrackerTable() {
+            const tbody = document.getElementById('tfrbTrackerBody');
+            const officeFilter = document.getElementById('trackerOfficeFilter').value;
+            const q = document.getElementById('trackerSearchInput').value.trim().toLowerCase();
+
+            const filtered = allSystemAppsRows.filter(app => {
+                if (officeFilter !== 'ALL' && app.officeInfo.group !== officeFilter) {
+                    return false;
+                }
+                if (!q) return true;
+                const ref = String(app.application_number || '').toLowerCase();
+                const name = String(app.applicant_name || '').toLowerCase();
+                const mv = String(app.vehicles?.mv_file_number || '').toLowerCase();
+                const plate = String(app.vehicles?.plate_number || '').toLowerCase();
+                const off = String(app.officeInfo.label || '').toLowerCase();
+                const st = String(app.current_status || '').toLowerCase();
+                return ref.includes(q) || name.includes(q) || mv.includes(q) || plate.includes(q) || off.includes(q) || st.includes(q);
+            });
+
+            document.getElementById('trackerCountBadge').textContent = `${filtered.length} applicant(s)`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No applicants match the selected office filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(app => {
+                const v = app.vehicles || {};
+                const unitDisplay = v.plate_number
+                    ? `<span class="fw-bold text-primary">${escapeHtml(v.plate_number)}</span>${v.mv_file_number ? `<div class="small text-muted font-monospace">MV: ${escapeHtml(v.mv_file_number)}</div>` : ''}`
+                    : `<span class="badge bg-secondary">Pending Plate</span>${v.mv_file_number ? `<div class="small text-muted font-monospace mt-1">MV: ${escapeHtml(v.mv_file_number)}</div>` : ''}`;
+
+                return `
+                <tr>
+                    <td class="fw-bold">${escapeHtml(app.application_number)}</td>
+                    <td class="fw-semibold">${escapeHtml(app.applicant_name)}</td>
+                    <td>${unitDisplay}</td>
+                    <td><span class="badge bg-secondary">${escapeHtml(app.transaction_type)}</span></td>
+                    <td><span class="badge ${app.officeInfo.badgeClass}">${escapeHtml(app.officeInfo.label)}</span></td>
+                    <td>${getStatusBadge(app.current_status)}</td>
+                    <td>${formatDate(app.submitted_at)}</td>
+                </tr>
+                `;
+            }).join('');
         }
 
         function renderQueueTable() {
@@ -405,8 +607,8 @@
             tbody.innerHTML = filtered.map(app => {
                 const v = app.vehicles || {};
                 const unitDisplay = v.plate_number
-                    ? `<span class="fw-bold text-primary">${v.plate_number}</span>${v.mv_file_number ? `<div class="small text-muted font-monospace">MV: ${v.mv_file_number}</div>` : ''}`
-                    : `<span class="badge bg-secondary">Pending Plate</span>${v.mv_file_number ? `<div class="small text-muted font-monospace mt-1">MV: ${v.mv_file_number}</div>` : ''}`;
+                    ? `<span class="fw-bold text-primary">${escapeHtml(v.plate_number)}</span>${v.mv_file_number ? `<div class="small text-muted font-monospace">MV: ${escapeHtml(v.mv_file_number)}</div>` : ''}`
+                    : `<span class="badge bg-secondary">Pending Plate</span>${v.mv_file_number ? `<div class="small text-muted font-monospace mt-1">MV: ${escapeHtml(v.mv_file_number)}</div>` : ''}`;
 
                 let actionCell = '';
 
@@ -420,11 +622,11 @@
                     } else if (app.current_status === 'FOR_APPROVAL') {
                         actionCell = `<span class="badge bg-success-subtle text-success border">Pending CMO Approval</span>`;
                     } else if (app.current_status === 'APPROVED') {
-                        actionCell = `<span class="badge bg-success">Approved / MTOP Issued</span>`;
+                        actionCell = `<a href="print-permit.html?app_id=${app.id}" class="btn btn-sm btn-outline-primary fw-bold"><i class="bi bi-printer"></i> Print Permit</a>`;
                     } else if (app.current_status === 'REJECTED' || app.current_status === 'INSPECTION_FAILED') {
-                        actionCell = `<span class="badge bg-danger">Closed (${app.current_status})</span>`;
+                        actionCell = `<span class="badge bg-danger">Closed (${escapeHtml(app.current_status)})</span>`;
                     } else {
-                        actionCell = `<span class="text-muted small">${app.current_status}</span>`;
+                        actionCell = `<span class="text-muted small">${escapeHtml(app.current_status)}</span>`;
                     }
                 } else {
                     if (app.current_status === 'SUBMITTED') {
@@ -442,10 +644,10 @@
 
                 return `
                 <tr>
-                    <td class="fw-bold">${app.application_number}</td>
-                    <td class="fw-semibold">${app.applicant_name}</td>
+                    <td class="fw-bold">${escapeHtml(app.application_number)}</td>
+                    <td class="fw-semibold">${escapeHtml(app.applicant_name)}</td>
                     <td>${unitDisplay}</td>
-                    <td><span class="badge bg-secondary">${app.transaction_type}</span></td>
+                    <td><span class="badge bg-secondary">${escapeHtml(app.transaction_type)}</span></td>
                     <td>${getStatusBadge(app.current_status)}</td>
                     <td>${formatDate(app.submitted_at)}</td>
                     <td class="text-end">${actionCell}</td>

@@ -20,7 +20,7 @@
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="dashboard.html">WTOIS Citizen Portal</a>
+            <a class="navbar-brand fw-bold" href="dashboard.html">WTOIS Operator Portal</a>
             <div class="d-flex gap-2">
                 <a href="my-mtop.html" class="btn btn-outline-light btn-sm">My MTOP</a>
                 <a href="dashboard.html" class="btn btn-outline-light btn-sm">← Back to Dashboard</a>
@@ -87,37 +87,6 @@
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Motor Number</label>
                             <input type="text" id="updateMotorNumber" class="form-control text-uppercase" placeholder="Optional">
-                        </div>
-                    </div>
-
-                    <hr class="my-4">
-
-                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-person-badge"></i> Assigned Tricycle Driver</h6>
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="isOperatorDriven" checked>
-                        <label class="form-check-label fw-bold" for="isOperatorDriven">
-                            Operator is also the driver of this unit
-                        </label>
-                        <div class="form-text">Uncheck if a hired driver operates this tricycle unit.</div>
-                    </div>
-
-                    <div id="operatorDrivenNotice" class="alert alert-info py-2 px-3 small mb-0">
-                        <i class="bi bi-info-circle-fill"></i>
-                        <strong>Operator-Driven Unit:</strong> <span id="operatorDriverPreviewText">Your registered profile name will be recorded as the driver for this tricycle.</span>
-                    </div>
-
-                    <div id="hiredDriverFields" class="row g-3" style="display: none;">
-                        <div class="col-md-5">
-                            <label class="form-label fw-bold">Driver's Full Name <span class="text-danger">*</span></label>
-                            <input type="text" id="driverFullName" class="form-control" placeholder="e.g., Pedro M. Santos Jr.">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Driver's License Number <span class="text-danger">*</span></label>
-                            <input type="text" id="driverLicenseNumber" class="form-control text-uppercase" placeholder="e.g., D04-12-345678">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">Driver's Contact <span class="text-muted small">(Optional)</span></label>
-                            <input type="text" id="driverContactNumber" class="form-control" placeholder="e.g., 0919-555-0188">
                         </div>
                     </div>
                 </div>
@@ -194,7 +163,6 @@
         const ALLOWED_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
         let currentUser = null;
-        let operatorProfile = null;
         let eligibleMtops = [];
 
         function generateSafeUuid() {
@@ -208,51 +176,10 @@
             });
         }
 
-        function getOperatorFullName() {
-            if (!operatorProfile) return currentUser?.email || 'Operator';
-            const full = [
-                operatorProfile.first_name,
-                operatorProfile.middle_name,
-                operatorProfile.last_name,
-                operatorProfile.suffix
-            ].filter(Boolean).join(' ').trim();
-            return full || operatorProfile.email || 'Operator';
-        }
-
-        function toggleDriverFields() {
-            const isOpDriven = document.getElementById('isOperatorDriven').checked;
-            const noticeEl = document.getElementById('operatorDrivenNotice');
-            const hiredEl = document.getElementById('hiredDriverFields');
-            const nameInput = document.getElementById('driverFullName');
-            const licInput = document.getElementById('driverLicenseNumber');
-
-            noticeEl.style.display = isOpDriven ? 'block' : 'none';
-            hiredEl.style.display = isOpDriven ? 'none' : 'flex';
-            nameInput.required = !isOpDriven;
-            licInput.required = !isOpDriven;
-
-            if (isOpDriven) {
-                const opName = getOperatorFullName();
-                const opContact = operatorProfile?.contact_number ? ` (${operatorProfile.contact_number})` : '';
-                document.getElementById('operatorDriverPreviewText').textContent =
-                    `${opName}${opContact} will be recorded as the authorized driver for this tricycle.`;
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
             currentUser = auth.user;
-
-            const { data: prof } = await supabase
-                .from('profiles')
-                .select('id, first_name, middle_name, last_name, suffix, email, contact_number')
-                .eq('id', currentUser.id)
-                .maybeSingle();
-            operatorProfile = prof || null;
-
-            document.getElementById('isOperatorDriven').addEventListener('change', toggleDriverFields);
-            toggleDriverFields();
 
             await loadEligibleMtops();
         });
@@ -281,7 +208,7 @@
                     .from('mtop_records')
                     .select(`
                         id, mtop_number, issue_date, expiration_date, status,
-                        vehicles ( id, plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number, is_operator_driven, driver_full_name, driver_license_number, driver_contact_number )
+                        vehicles ( id, plate_number, make, model, year_model, color, engine_number, chassis_number, motor_number )
                     `)
                     .eq('applicant_id', currentUser.id)
                     .in('id', eligibleIds)
@@ -352,13 +279,6 @@
             document.getElementById('updateColor').value = v.color || '';
             document.getElementById('updateYearModel').value = v.year_model || '';
             document.getElementById('updateMotorNumber').value = v.motor_number || '';
-
-            const isOpDriven = v.is_operator_driven !== false;
-            document.getElementById('isOperatorDriven').checked = isOpDriven;
-            document.getElementById('driverFullName').value = !isOpDriven ? (v.driver_full_name || '') : '';
-            document.getElementById('driverLicenseNumber').value = !isOpDriven ? (v.driver_license_number || '') : '';
-            document.getElementById('driverContactNumber').value = !isOpDriven ? (v.driver_contact_number || '') : '';
-            toggleDriverFields();
         }
 
         document.getElementById('tricyclePhotos').addEventListener('change', function () {
@@ -469,24 +389,6 @@
                     throw new Error('Please select a valid, eligible MTOP franchise to renew.');
                 }
 
-                const isOpDriven = document.getElementById('isOperatorDriven').checked;
-                let driverFullName = getOperatorFullName();
-                let driverLicenseNumber = null;
-                let driverContactNumber = operatorProfile?.contact_number || null;
-
-                if (!isOpDriven) {
-                    driverFullName = document.getElementById('driverFullName').value.trim();
-                    driverLicenseNumber = document.getElementById('driverLicenseNumber').value.trim().toUpperCase();
-                    driverContactNumber = document.getElementById('driverContactNumber').value.trim() || null;
-
-                    if (!driverFullName) {
-                        throw new Error("Please enter the hired driver's full name.");
-                    }
-                    if (!driverLicenseNumber) {
-                        throw new Error("Please enter the hired driver's license number.");
-                    }
-                }
-
                 const fOrcr = document.getElementById('docOrcr').files[0];
                 const fCedula = document.getElementById('docCedula').files[0];
                 const fGovId = document.getElementById('docGovId').files[0];
@@ -519,20 +421,6 @@
                 });
 
                 if (rpcError) throw new Error(rpcError.message);
-
-                const vehicleId = selectedMtop.vehicles?.id;
-                if (vehicleId) {
-                    await supabase
-                        .from('vehicles')
-                        .update({
-                            is_operator_driven: isOpDriven,
-                            driver_full_name: driverFullName,
-                            driver_license_number: driverLicenseNumber,
-                            driver_contact_number: driverContactNumber
-                        })
-                        .eq('id', vehicleId)
-                        .eq('applicant_id', currentUser.id);
-                }
 
                 btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Uploading Renewal Documents...';
                 await uploadAndRecordFile(appId, fOrcr, 'OR_CR');

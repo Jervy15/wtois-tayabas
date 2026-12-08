@@ -97,10 +97,27 @@
             'PREVIOUS_MTOP': 7
         };
 
+        const TERMINAL_STATUSES = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED', 'EXPIRED'];
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
             currentUser = auth.user;
+
+            await Promise.all([
+                supabase.rpc('sync_expired_mtops'),
+                supabase.rpc('sync_expired_applications')
+            ]);
 
             if (!currentAppId) {
                 showAlert('danger', 'No application ID was provided in the URL.');
@@ -119,15 +136,18 @@
         }
 
         function renderAppStatusBadge(status) {
+            const s = (status || 'SUBMITTED').toUpperCase();
+            if (s === 'EXPIRED') {
+                return `<span class="badge bg-danger">EXPIRED</span>`;
+            }
             if (typeof getStatusBadge === 'function') {
                 return getStatusBadge(status);
             }
-            const s = (status || 'SUBMITTED').toUpperCase();
             let cls = 'bg-primary';
             if (s === 'APPROVED') cls = 'bg-success';
             else if (['REJECTED', 'CANCELLED', 'INSPECTION_FAILED'].includes(s)) cls = 'bg-danger';
             else if (['FOR_INSPECTION', 'FOR_REINSPECTION', 'FOR_PAYMENT', 'FOR_APPROVAL'].includes(s)) cls = 'bg-warning text-dark';
-            return `<span class="badge ${cls}">${s}</span>`;
+            return `<span class="badge ${cls}">${escapeHtml(s)}</span>`;
         }
 
         function formatSubmittedDate(isoString) {
@@ -154,7 +174,7 @@
                 .from('applications')
                 .select(`
                     id, application_number, applicant_id, transaction_type, current_status,
-                    submitted_at, remarks, previous_mtop_id,
+                    submitted_at, remarks, previous_mtop_id, stage_deadline_at, expired_at, reset_count,
                     vehicles ( mv_file_number, plate_number, make, model, year_model, color, engine_number, chassis_number )
                 `)
                 .eq('id', currentAppId)
@@ -162,11 +182,21 @@
                 .single();
 
             if (error || !app) {
-                container.innerHTML = `<div class="alert alert-danger mb-0">Unable to load application: ${error?.message || 'Record not found.'}</div>`;
+                container.innerHTML = `<div class="alert alert-danger mb-0">Unable to load application: ${escapeHtml(error?.message || 'Record not found.')}</div>`;
                 return;
             }
 
+            const statusUpper = String(app.current_status || '').toUpperCase();
+            const isTerminal = TERMINAL_STATUSES.includes(statusUpper);
+
             badgeContainer.innerHTML = renderAppStatusBadge(app.current_status);
+
+            if (statusUpper === 'EXPIRED') {
+                showAlert(
+                    'warning',
+                    'This application expired because it did not proceed to the next office before its deadline. Please submit a new application from your dashboard.'
+                );
+            }
 
             let linkedMtopHtml = '';
             if (app.previous_mtop_id) {
@@ -180,39 +210,55 @@
                     const label = app.transaction_type === 'DROPPING' ? 'Franchise to Drop' : 'Previous Franchise';
                     linkedMtopHtml = `
                         <div class="row mb-2">
-                            <div class="col-sm-5 text-muted">${label}</div>
-                            <div class="col-sm-7 fw-bold">${mtop.mtop_number} <span class="badge bg-secondary ms-1">${mtop.status}</span></div>
+                            <div class="col-sm-5 text-muted">${escapeHtml(label)}</div>
+                            <div class="col-sm-7 fw-bold">${escapeHtml(mtop.mtop_number)} <span class="badge bg-secondary ms-1">${escapeHtml(mtop.status)}</span></div>
                         </div>
                     `;
                 }
             }
 
+            const deadlineHtml = (!isTerminal && app.stage_deadline_at) ? `
+                <div class="row mb-2">
+                    <div class="col-sm-5 text-muted">Stage Deadline</div>
+                    <div class="col-sm-7 fw-bold text-primary">${formatSubmittedDate(app.stage_deadline_at)}</div>
+                </div>
+            ` : '';
+
+            const expiredHtml = (statusUpper === 'EXPIRED' && app.expired_at) ? `
+                <div class="row mb-2">
+                    <div class="col-sm-5 text-muted">Date Expired</div>
+                    <div class="col-sm-7 fw-bold text-danger">${formatSubmittedDate(app.expired_at)}</div>
+                </div>
+            ` : '';
+
             const v = app.vehicles || {};
             const makeModel = [v.make, v.model].filter(Boolean).join(' ') || 'N/A';
             const engineChassis = [v.engine_number, v.chassis_number].filter(Boolean).join(' / ') || 'N/A';
             const plateHtml = v.plate_number
-                ? `<span class="fw-bold">${v.plate_number}</span>`
+                ? `<span class="fw-bold">${escapeHtml(v.plate_number)}</span>`
                 : `<span class="badge bg-secondary">For Registration / Pending Plate</span>`;
 
             container.innerHTML = `
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Reference Number</div>
-                    <div class="col-sm-7 fw-bold text-dark">${app.application_number}</div>
+                    <div class="col-sm-7 fw-bold text-dark">${escapeHtml(app.application_number)}</div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Transaction Type</div>
-                    <div class="col-sm-7">${app.transaction_type}</div>
+                    <div class="col-sm-7">${escapeHtml(app.transaction_type)}</div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Date Submitted</div>
                     <div class="col-sm-7">${formatSubmittedDate(app.submitted_at)}</div>
                 </div>
+                ${deadlineHtml}
+                ${expiredHtml}
                 ${linkedMtopHtml}
                 <hr class="my-3">
                 <h6 class="fw-bold text-dark mb-3">Vehicle Information</h6>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">MV File Number</div>
-                    <div class="col-sm-7 fw-bold font-monospace">${v.mv_file_number || 'N/A'}</div>
+                    <div class="col-sm-7 fw-bold font-monospace">${escapeHtml(v.mv_file_number || 'N/A')}</div>
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Plate Number</div>
@@ -220,15 +266,15 @@
                 </div>
                 <div class="row mb-2">
                     <div class="col-sm-5 text-muted">Make / Model</div>
-                    <div class="col-sm-7">${makeModel}</div>
+                    <div class="col-sm-7">${escapeHtml(makeModel)}</div>
                 </div>
                 <div class="row mb-0">
                     <div class="col-sm-5 text-muted">Engine / Chassis</div>
-                    <div class="col-sm-7 font-monospace">${engineChassis}</div>
+                    <div class="col-sm-7 font-monospace">${escapeHtml(engineChassis)}</div>
                 </div>
                 ${app.remarks ? `
                     <hr class="my-3">
-                    <div class="small text-muted"><strong>Processing Notes:</strong> ${app.remarks}</div>
+                    <div class="small text-muted"><strong>Processing Notes:</strong> ${escapeHtml(app.remarks)}</div>
                 ` : ''}
             `;
         }
@@ -245,7 +291,7 @@
                 .order('id', { ascending: true });
 
             if (error) {
-                container.innerHTML = `<div class="alert alert-danger mb-0">Error loading submitted documents: ${error.message}</div>`;
+                container.innerHTML = `<div class="alert alert-danger mb-0">Error loading submitted documents: ${escapeHtml(error.message)}</div>`;
                 return;
             }
 
@@ -286,22 +332,22 @@
                     <div class="border rounded p-3 mb-3 bg-white">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <div>
-                                <div class="fw-bold text-dark">${doc.document_type}</div>
-                                <div class="small text-muted">${friendlyLabel}</div>
-                                <div class="small text-secondary text-break">${doc.original_file_name || ''}</div>
+                                <div class="fw-bold text-dark">${escapeHtml(doc.document_type)}</div>
+                                <div class="small text-muted">${escapeHtml(friendlyLabel)}</div>
+                                <div class="small text-secondary text-break">${escapeHtml(doc.original_file_name || '')}</div>
                             </div>
-                            <span class="badge ${badgeClass}">${status}</span>
+                            <span class="badge ${badgeClass}">${escapeHtml(status)}</span>
                         </div>
 
                         ${signError ? `
                             <div class="text-danger small mt-2">
-                                <i class="bi bi-exclamation-circle"></i> Preview unavailable: ${signError.message}
+                                <i class="bi bi-exclamation-circle"></i> Preview unavailable: ${escapeHtml(signError.message)}
                             </div>
                         ` : `
                             ${isImage && signedData?.signedUrl ? `
                                 <div class="mt-2 mb-2">
                                     <a href="${fileUrl}" target="_blank" rel="noopener noreferrer" title="Click to open full-size photo">
-                                        <img src="${fileUrl}" alt="${doc.document_type}" class="doc-preview-thumb">
+                                        <img src="${fileUrl}" alt="${escapeHtml(doc.document_type)}" class="doc-preview-thumb">
                                     </a>
                                 </div>
                             ` : ''}

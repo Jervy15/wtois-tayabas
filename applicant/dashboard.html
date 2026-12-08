@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Applicant Dashboard | WTOIS</title>
+    <title>Operator Dashboard | WTOIS Tayabas City</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="dashboard.html">WTOIS Applicant Portal</a>
+            <a class="navbar-brand fw-bold" href="dashboard.html">WTOIS Operator Portal</a>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="navbar-text me-2 text-white" id="userNameDisplay">Welcome</span>
+                <span class="navbar-text me-2 text-white" id="userNameDisplay">Welcome, Operator</span>
                 <a href="my-mtop.html" class="btn btn-outline-light btn-sm">My MTOP</a>
                 <a href="qr-pass.html" class="btn btn-outline-light btn-sm">My QR Pass</a>
                 <button type="button" class="btn btn-light btn-sm text-primary fw-bold" onclick="logout()">Logout</button>
@@ -20,35 +21,74 @@
         </div>
     </nav>
 
-    <div class="container mt-4">
-        <div class="row mb-4">
-            <div class="col-md-12 text-end d-flex justify-content-end gap-2 flex-wrap">
-                <a href="new-application.html" class="btn btn-success">+ New MTOP Application</a>
-                <a href="renewal.html" class="btn btn-primary">MTOP Renewal</a>
-                <a href="dropping.html" class="btn btn-warning">Drop MTOP</a>
+    <div class="container mt-4 mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Franchise Operator Dashboard</h4>
+                <div class="small text-muted" id="operatorCodeSub">Manage your MTOP franchises and tricycle units.</div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 flex-wrap">
+                <a href="new-application.html" class="btn btn-success fw-bold">+ New MTOP Application</a>
+                <a href="renewal.html" class="btn btn-primary fw-bold">MTOP Renewal</a>
+                <a href="dropping.html" class="btn btn-warning fw-bold">Drop MTOP</a>
             </div>
         </div>
 
+        <!-- Franchise Expiration Alerts (Expired or Expiring within 30 days) -->
+        <div id="expirationAlertBanner" style="display: none;"></div>
+
+        <!-- Eligibility Guard Notice -->
         <div id="eligibilityNotice" style="display: none;"></div>
 
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <h5 class="mb-0">My Applications</h5>
+        <!-- Registered Tricycle Units -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-primary d-flex align-items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17.5 14a3.5 3.5 0 0 0-3.16 2H9.66a3.5 3.5 0 1 0 0 2h4.68a3.5 3.5 0 1 0 3.16-4zm-11 5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM16 6h-4V4h2V2H9v2h1v2H6.5A1.5 1.5 0 0 0 5 7.5V12h2V8h7l2.2 4H14v2h4.5a.5.5 0 0 0 .44-.74L16 6z"/>
+                    </svg>
+                    <span>My Tricycle Units</span>
+                </h5>
+                <span class="badge bg-primary" id="fleetCountBadge">0 unit(s)</span>
             </div>
-            <div class="card-body">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Plate / MV File</th>
+                                <th>Make &amp; Model</th>
+                                <th>MTOP Number &amp; Expiration</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operatorFleetBody">
+                            <tr><td colspan="4" class="text-center py-3 text-muted">Loading tricycle units...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Applications History & Tracking -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-folder2-open"></i> My MTOP Applications</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th>Ref Number</th>
                                 <th>Type</th>
                                 <th>Status</th>
                                 <th>Date Submitted</th>
-                                <th>Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody id="applicationsTableBody">
-                            <tr><td colspan="5" class="text-center">Loading applications...</td></tr>
+                            <tr><td colspan="5" class="text-center py-3 text-muted">Loading applications...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -62,19 +102,58 @@
     <script src="../assets/js/eligibility.js"></script>
     <script>
         let currentUser = null;
+        let operatorProfile = null;
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getOperatorDisplayName() {
+            if (!operatorProfile) return currentUser?.email || 'Operator';
+            const full = [
+                operatorProfile.first_name,
+                operatorProfile.middle_name,
+                operatorProfile.last_name,
+                operatorProfile.suffix
+            ].filter(Boolean).join(' ').trim();
+            return full || operatorProfile.email || 'Operator';
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             const auth = await checkAuthAndRoute();
             if (!auth) return;
-            currentUser = auth.session.user;
-            
-            const { data: profile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+            currentUser = auth.user;
+
+            await Promise.all([
+                supabase.rpc('sync_expired_mtops'),
+                supabase.rpc('sync_expired_applications')
+            ]);
+
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', currentUser.id)
+                .maybeSingle();
+
+            operatorProfile = profile || null;
+
             if (profile) {
-                document.getElementById('userNameDisplay').textContent = `Welcome, ${profile.first_name} ${profile.last_name}`;
+                const fullName = getOperatorDisplayName();
+                document.getElementById('userNameDisplay').textContent = `Welcome, ${fullName}`;
+                const shortCode = `OP-${String(profile.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+                document.getElementById('operatorCodeSub').innerHTML =
+                    `Operator ID: <span class="badge bg-dark font-monospace">${escapeHtml(shortCode)}</span> • Manage your MTOP franchises and tricycle units.`;
             }
 
             await Promise.all([
                 applyDashboardActionGuards(currentUser.id),
+                loadOperatorFleetAndAlerts(),
                 loadApplications()
             ]);
         });
@@ -94,21 +173,21 @@
                     btnNew.classList.add('disabled', 'pe-none', 'opacity-50');
                     btnNew.setAttribute('aria-disabled', 'true');
                     btnNew.title = state.newBlockedReason;
-                    reasons.push(`<strong>New MTOP:</strong> ${state.newBlockedReason}`);
+                    reasons.push(`<strong>New MTOP:</strong> ${escapeHtml(state.newBlockedReason)}`);
                 }
 
                 if (btnRenew && !state.canRenew) {
                     btnRenew.classList.add('disabled', 'pe-none', 'opacity-50');
                     btnRenew.setAttribute('aria-disabled', 'true');
                     btnRenew.title = state.renewBlockedReason;
-                    reasons.push(`<strong>Renewal:</strong> ${state.renewBlockedReason}`);
+                    reasons.push(`<strong>Renewal:</strong> ${escapeHtml(state.renewBlockedReason)}`);
                 }
 
                 if (btnDrop && !state.canDrop) {
                     btnDrop.classList.add('disabled', 'pe-none', 'opacity-50');
                     btnDrop.setAttribute('aria-disabled', 'true');
                     btnDrop.title = state.dropBlockedReason;
-                    reasons.push(`<strong>Drop MTOP:</strong> ${state.dropBlockedReason}`);
+                    reasons.push(`<strong>Drop MTOP:</strong> ${escapeHtml(state.dropBlockedReason)}`);
                 }
 
                 if (noticeEl && reasons.length > 0) {
@@ -121,36 +200,199 @@
             }
         }
 
+        async function loadOperatorFleetAndAlerts() {
+            const tbody = document.getElementById('operatorFleetBody');
+            const alertBox = document.getElementById('expirationAlertBanner');
+
+            const [
+                { data: vehicles, error: vehErr },
+                { data: mtops, error: mtopErr },
+                { data: apps }
+            ] = await Promise.all([
+                supabase
+                    .from('vehicles')
+                    .select('*')
+                    .eq('applicant_id', currentUser.id)
+                    .order('created_at', { ascending: false }),
+                supabase
+                    .from('mtop_records')
+                    .select('id, vehicle_id, mtop_number, issue_date, expiration_date, status, created_at')
+                    .eq('applicant_id', currentUser.id)
+                    .order('created_at', { ascending: false }),
+                supabase
+                    .from('applications')
+                    .select('id, vehicle_id, current_status, created_at')
+                    .eq('applicant_id', currentUser.id)
+                    .order('created_at', { ascending: false })
+            ]);
+
+            if (vehErr || mtopErr) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-danger text-center py-3">Error loading fleet records.</td></tr>`;
+                return;
+            }
+
+            const vehList = vehicles || [];
+            const mtopList = mtops || [];
+            const appList = apps || [];
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const alerts = [];
+
+            mtopList.forEach(m => {
+                const st = String(m.status || '').toUpperCase();
+                if (!m.expiration_date) return;
+                const exp = new Date(m.expiration_date + 'T00:00:00');
+                const daysLeft = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+
+                if (st === 'EXPIRED' || (st === 'ACTIVE' && daysLeft < 0)) {
+                    alerts.push(`
+                        <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <i class="bi bi-exclamation-octagon-fill"></i>
+                                <strong>Franchise Expired:</strong> MTOP <strong>${escapeHtml(m.mtop_number)}</strong> expired on <strong>${escapeHtml(m.expiration_date)}</strong>. Renew immediately to maintain legal operation.
+                            </div>
+                            <a href="renewal.html?mtop_id=${encodeURIComponent(m.id)}" class="btn btn-danger btn-sm fw-bold">Renew Now →</a>
+                        </div>
+                    `);
+                } else if (st === 'ACTIVE' && daysLeft <= 30) {
+                    alerts.push(`
+                        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <i class="bi bi-clock-history"></i>
+                                <strong>Expiring Soon:</strong> MTOP <strong>${escapeHtml(m.mtop_number)}</strong> expires in <strong>${daysLeft} day(s)</strong> (${escapeHtml(m.expiration_date)}).
+                            </div>
+                            <a href="renewal.html?mtop_id=${encodeURIComponent(m.id)}" class="btn btn-warning btn-sm fw-bold">Renew Franchise →</a>
+                        </div>
+                    `);
+                }
+            });
+
+            if (alerts.length > 0) {
+                alertBox.innerHTML = alerts.join('');
+                alertBox.style.display = 'block';
+            }
+
+            document.getElementById('fleetCountBadge').textContent = `${vehList.length} unit(s)`;
+
+            if (vehList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-3 text-muted">No tricycle units registered yet. Click <strong>+ New MTOP Application</strong> above to register your first unit.</td></tr>`;
+                return;
+            }
+
+            const latestMtopByVehicle = {};
+            mtopList.forEach(m => {
+                if (m.vehicle_id && !latestMtopByVehicle[m.vehicle_id]) {
+                    latestMtopByVehicle[m.vehicle_id] = m;
+                }
+            });
+
+            const latestAppByVehicle = {};
+            appList.forEach(a => {
+                if (a.vehicle_id && !latestAppByVehicle[a.vehicle_id]) {
+                    latestAppByVehicle[a.vehicle_id] = a;
+                }
+            });
+
+            tbody.innerHTML = vehList.map(v => {
+                const m = latestMtopByVehicle[v.id] || null;
+                const linkedApp = latestAppByVehicle[v.id] || null;
+                const rawVehStatus = String(v.status || '').toUpperCase();
+                const appStatus = String(linkedApp?.current_status || '').toUpperCase();
+
+                let effectiveStatus = 'PENDING';
+                if (m) {
+                    effectiveStatus = String(m.status || 'PENDING').toUpperCase();
+                } else if (['DROPPED', 'EXPIRED'].includes(rawVehStatus)) {
+                    effectiveStatus = rawVehStatus;
+                } else if (['REJECTED', 'INSPECTION_FAILED', 'CANCELLED', 'EXPIRED'].includes(appStatus)) {
+                    effectiveStatus = appStatus.replace('_', ' ');
+                }
+
+                let badgeCls = 'bg-secondary';
+                if (effectiveStatus === 'ACTIVE') badgeCls = 'bg-success';
+                else if (effectiveStatus === 'RENEWED') badgeCls = 'bg-info text-dark';
+                else if (effectiveStatus === 'EXPIRED') badgeCls = 'bg-danger';
+                else if (['DROPPED', 'REJECTED', 'INSPECTION FAILED'].includes(effectiveStatus)) badgeCls = 'bg-danger';
+
+                const mtopSubText = m
+                    ? `Expires: <strong>${escapeHtml(m.expiration_date)}</strong>`
+                    : (effectiveStatus === 'EXPIRED'
+                        ? 'Application expired — submit new'
+                        : (['REJECTED', 'INSPECTION FAILED', 'CANCELLED'].includes(effectiveStatus)
+                            ? 'Application not approved'
+                            : 'Awaiting approval'));
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-primary">${escapeHtml(v.plate_number || 'Pending Plate')}</div>
+                            <div class="small text-muted font-monospace">MV: ${escapeHtml(v.mv_file_number || 'N/A')}</div>
+                        </td>
+                        <td>
+                            <div>${escapeHtml([v.make, v.model, v.year_model ? `(${v.year_model})` : ''].filter(Boolean).join(' ') || 'N/A')}</div>
+                            <div class="small text-muted">${escapeHtml(v.color || '')}</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold font-monospace">${escapeHtml(m?.mtop_number || 'Pending MTOP')}</div>
+                            <div class="small text-muted">${mtopSubText}</div>
+                        </td>
+                        <td><span class="badge ${badgeCls}">${escapeHtml(effectiveStatus)}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
         async function loadApplications() {
             const tbody = document.getElementById('applicationsTableBody');
-            
+
             const { data, error } = await supabase
                 .from('applications')
-                .select('id, application_number, transaction_type, current_status, submitted_at, created_at')
+                .select('id, application_number, transaction_type, current_status, submitted_at, created_at, stage_deadline_at')
                 .eq('applicant_id', currentUser.id)
                 .order('created_at', { ascending: false });
 
             if (error) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-danger text-center">Error loading data: ${error.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="text-danger text-center py-3">Error loading data: ${escapeHtml(error.message)}</td></tr>`;
                 return;
             }
 
             if (data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No applications found. Start a new one above.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No applications found. Start a new one above.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = data.map(app => `
-                <tr>
-                    <td class="fw-bold">${app.application_number}</td>
-                    <td>${app.transaction_type}</td>
-                    <td>${getStatusBadge(app.current_status)}</td>
-                    <td>${formatDate(app.submitted_at || app.created_at)}</td>
-                    <td>
-                        <a href="application-details.html?id=${app.id}" class="btn btn-sm btn-outline-primary">View / Track</a>
-                    </td>
-                </tr>
-            `).join('');
+            const terminalStatuses = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED', 'EXPIRED'];
+
+            tbody.innerHTML = data.map(app => {
+                const stUpper = String(app.current_status || '').toUpperCase();
+                const isTerminal = terminalStatuses.includes(stUpper);
+
+                const statusBadgeHtml = stUpper === 'EXPIRED'
+                    ? `<span class="badge bg-danger">EXPIRED</span><div class="small text-danger mt-1">Submit a new application</div>`
+                    : (typeof getStatusBadge === 'function'
+                        ? getStatusBadge(app.current_status)
+                        : `<span class="badge bg-secondary">${escapeHtml(app.current_status)}</span>`);
+
+                const deadlineNote = (!isTerminal && app.stage_deadline_at)
+                    ? `<div class="small text-muted mt-1">Proceed by: <strong>${new Date(app.stage_deadline_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</strong></div>`
+                    : '';
+
+                return `
+                    <tr>
+                        <td class="fw-bold">${escapeHtml(app.application_number)}</td>
+                        <td><span class="badge bg-secondary">${escapeHtml(app.transaction_type)}</span></td>
+                        <td>
+                            ${statusBadgeHtml}
+                            ${deadlineNote}
+                        </td>
+                        <td>${formatDate(app.submitted_at || app.created_at)}</td>
+                        <td class="text-end">
+                            <a href="application-details.html?id=${encodeURIComponent(app.id)}" class="btn btn-sm btn-outline-primary">View / Track</a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
     </script>
 </body>

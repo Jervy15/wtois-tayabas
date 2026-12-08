@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Print Official MTOP Permit | WTOIS LGU Staff Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Official Tayabas City MTOP Form — Exact Visual Spacing & Proportions */
+        .official-mtop-sheet {
+            background: #ffffff;
+            color: #000000;
+            font-family: "Times New Roman", Times, Georgia, serif;
+            font-size: 13.5px;
+            line-height: 1.42;
+            padding: 36px 52px 42px 52px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        /* Full-width centered header with top-right 2x2 photo frame */
+        .mtop-header {
+            position: relative;
+            text-align: center;
+            min-height: 118px;
+            padding-top: 10px;
+            margin-bottom: 16px;
+        }
+
+        .photo-box-2x2 {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 124px;
+            height: 112px;
+            border: 1px solid #000000;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #777777;
+            text-align: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .photo-box-2x2 img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .mtop-header .gov-line {
+            font-size: 13.5px;
+            line-height: 1.28;
+        }
+
+        .mtop-header .city-line {
+            font-size: 14px;
+            letter-spacing: 0.3px;
+            margin-top: 1px;
+        }
+
+        .mtop-header .permit-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            margin-top: 7px;
+            text-transform: uppercase;
+        }
+
+        .field-line {
+            display: inline-block;
+            border-bottom: 1px solid #000000;
+            font-weight: 700;
+            padding: 0 6px 1px 6px;
+            min-height: 18px;
+            vertical-align: bottom;
+        }
+
+        .operator-block {
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+
+        .operator-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 5px;
+        }
+
+        .operator-single-row {
+            margin-bottom: 5px;
+        }
+
+        .auth-statement {
+            font-weight: 700;
+            text-transform: uppercase;
+            text-align: justify;
+            margin: 14px 0 14px 0;
+            font-size: 13px;
+            line-height: 1.48;
+            letter-spacing: 0.15px;
+        }
+
+        .vehicle-table {
+            width: 68%;
+            margin: 0 auto 18px auto;
+            border-collapse: collapse;
+        }
+
+        .vehicle-table td {
+            padding: 2.5px 4px;
+            vertical-align: bottom;
+            font-size: 13px;
+        }
+
+        .vehicle-table td.v-label {
+            width: 54%;
+            text-transform: uppercase;
+        }
+
+        .vehicle-table td.v-val {
+            width: 46%;
+            border-bottom: 1px solid #000000;
+            font-weight: 700;
+            padding-left: 6px;
+        }
+
+        .conditions-heading {
+            font-size: 13px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .condition-row {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 9px;
+            text-align: justify;
+            font-size: 13px;
+            line-height: 1.38;
+        }
+
+        .condition-num {
+            width: 34px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .condition-body {
+            flex: 1;
+        }
+
+        .fare-block {
+            margin: 8px 0 6px 165px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .fare-block .fare-amount {
+            display: inline-block;
+            width: 56px;
+            font-weight: 700;
+            text-align: right;
+            margin-right: 16px;
+        }
+
+        .fees-remarks-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 18px;
+            margin-top: 6px;
+        }
+
+        .fees-col {
+            width: 55%;
+        }
+
+        .fees-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.8px;
+            line-height: 1.32;
+        }
+
+        .fees-table td {
+            padding: 1px 2px;
+        }
+
+        .fees-table td.fee-amt {
+            text-align: right;
+            font-weight: 700;
+            width: 72px;
+        }
+
+        .remarks-col {
+            width: 43%;
+            border: 1px solid #000000;
+            padding: 4px 8px;
+            font-size: 10.2px;
+            line-height: 1.3;
+            text-align: justify;
+        }
+
+        .remarks-col .remarks-title {
+            text-align: center;
+            font-weight: 700;
+            font-size: 11px;
+            margin-bottom: 2px;
+        }
+
+        .issued-row {
+            margin: 16px 0 8px 34px;
+            font-size: 13px;
+        }
+
+        .footer-split {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 4px;
+        }
+
+        .paid-under-box {
+            width: 42%;
+            font-size: 12.8px;
+        }
+
+        .paid-under-box table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2px;
+        }
+
+        .paid-under-box td {
+            padding: 2.5px 2px;
+        }
+
+        .paid-under-box td.p-label {
+            width: 32%;
+        }
+
+        .paid-under-box td.p-val {
+            width: 68%;
+            border-bottom: 1px solid #000000;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .signatory-box {
+            width: 54%;
+            text-align: center;
+            padding-bottom: 4px;
+        }
+
+        .signatory-name {
+            font-weight: 700;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .signatory-title {
+            font-size: 12.8px;
+        }
+
+        .renewal-notice {
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .official-mtop-sheet {
+                padding: 20px;
+                overflow-x: auto;
+            }
+        }
+
+        @media print {
+            @page {
+                margin: 10mm 12mm;
+            }
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #printableCertificateArea {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 12px 24px !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 no-print">
+        <div class="container-fluid px-4">
+            <div class="d-flex align-items-center gap-2">
+                <a class="navbar-brand fw-bold mb-0" href="dashboard.html">WTOIS LGU Staff Portal</a>
+                <span id="officeHeaderBadge" class="badge bg-info text-dark">TFRB / LGU RELEASE</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="dashboard.html" class="btn btn-outline-light btn-sm">← Employee Dashboard</a>
+                <a href="reports.html" class="btn btn-outline-warning btn-sm fw-bold">Registry &amp; Reports</a>
+                <button type="button" class="btn btn-light btn-sm fw-bold" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mb-5" style="max-width: 920px;">
+        <div id="pageAlert" class="alert no-print" style="display: none;"></div>
+
+        <!-- Staff Print & 2x2 Photo Control Bar -->
+        <div class="card shadow-sm border-0 mb-4 no-print">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-printer-fill text-primary"></i> Official MTOP Permit Issuance &amp; Printing</h5>
+                    <div class="small text-muted">Select an approved MTOP record, attach the applicant's 2x2 photo, and print the official permit.</div>
+                </div>
+                <button type="button" id="btnPrintPermit" onclick="window.print()" class="btn btn-primary fw-bold" disabled>
+                    <i class="bi bi-printer"></i> Print Official MTOP Permit
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small mb-1">Select MTOP Franchise Record</label>
+                        <select id="mtopSelector" class="form-select">
+                            <option value="">Loading issued MTOP records...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small mb-1">Insert Applicant 2x2 Picture</label>
+                        <input type="file" id="photo2x2Input" class="form-control" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="button" id="btnClearPhoto" class="btn btn-outline-secondary">Clear Photo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingBox" class="card shadow-sm border-0 text-center py-5 no-print">
+            <div class="card-body">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="text-muted mt-2 mb-0">Loading MTOP permit records...</p>
+            </div>
+        </div>
+
+        <!-- Official City of Tayabas MTOP Document Layout -->
+        <div id="permitWrapper" style="display: none;">
+            <div id="printableCertificateArea" class="official-mtop-sheet mb-4">
+                <div class="mtop-header">
+                    <div class="gov-line">Republic of the Philippines</div>
+                    <div class="gov-line">Province of Quezon</div>
+                    <div class="city-line">CITY OF TAYABAS</div>
+                    <div class="permit-title">MOTORIZED TRICYCLE OPERATOR'S PERMIT</div>
+                    <div class="photo-box-2x2" id="photoBox2x2" title="Click or use the file picker above to insert 2x2 Picture">
+                        <span id="photoPlaceholderText">2x2 Picture</span>
+                        <img id="photoPreviewImg" src="" alt="2x2 Picture" style="display: none;">
+                    </div>
+                </div>
+
+                <div id="certificateDynamicBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/js/supabase.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script>
+        let allMtopRecords = [];
+        let profilesMap = {};
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const auth = await checkAuthAndRoute();
+            if (!auth) return;
+
+            const role = String(auth.profile.account_type || '').toUpperCase();
+            const office = String(auth.profile.assigned_office || '').toUpperCase();
+            const badge = document.getElementById('officeHeaderBadge');
+            badge.textContent = role === 'ADMIN' ? 'ADMIN' : (office || 'LGU STAFF');
+
+            setupPhotoHandlers();
+            document.getElementById('mtopSelector').addEventListener('change', async (e) => {
+                const selectedId = e.target.value;
+                if (selectedId) {
+                    await renderSelectedMtop(selectedId);
+                }
+            });
+
+            await loadAllIssuedMtops();
+        });
+
+        function setupPhotoHandlers() {
+            const fileInput = document.getElementById('photo2x2Input');
+            const photoBox = document.getElementById('photoBox2x2');
+            const clearBtn = document.getElementById('btnClearPhoto');
+
+            photoBox.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = document.getElementById('photoPreviewImg');
+                    const placeholder = document.getElementById('photoPlaceholderText');
+                    img.src = ev.target.result;
+                    img.style.display = 'block';
+                    placeholder.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            });
+
+            clearBtn.addEventListener('click', () => {
+                fileInput.value = '';
+                const img = document.getElementById('photoPreviewImg');
+                const placeholder = document.getElementById('photoPlaceholderText');
+                img.src = '';
+                img.style.display = 'none';
+                placeholder.style.display = 'inline';
+            });
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatSlashDate(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            return `${mm}/${dd}/${yyyy}`;
+        }
+
+        function formatRenewalMonthYear(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr).toUpperCase();
+            return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
+        }
+
+        function formatOfficialOperatorName(p) {
+            if (!p) return '—';
+            const last = (p.last_name || '').trim().toUpperCase();
+            const first = (p.first_name || '').trim().toUpperCase();
+            const mid = (p.middle_name || '').trim().toUpperCase();
+            const midInitial = mid ? ` ${mid.charAt(0)}.` : '';
+            const suffix = (p.suffix || '').trim().toUpperCase();
+            if (last && first) {
+                return `${last}, ${first}${midInitial}${suffix ? ' ' + suffix : ''}`;
+            }
+            return [first, mid, last, suffix].filter(Boolean).join(' ') || '—';
+        }
+
+        async function loadAllIssuedMtops() {
+            const loadingBox = document.getElementById('loadingBox');
+            const selector = document.getElementById('mtopSelector');
+            const alertBox = document.getElementById('pageAlert');
+
+            const [{ data: mtops, error }, { data: profiles }] = await Promise.all([
+                supabase
+                    .from('mtop_records')
+                    .select(`
+                        id, mtop_number, applicant_id, issue_date, expiration_date, status, source_application_id, created_at,
+                        vehicles ( * )
+                    `)
+                    .order('created_at', { ascending: false }),
+                supabase
+                    .from('profiles')
+                    .select('*')
+            ]);
+
+            loadingBox.style.display = 'none';
+
+            if (error) {
+                alertBox.className = 'alert alert-danger no-print';
+                alertBox.textContent = 'Error loading MTOP records: ' + error.message;
+                alertBox.style.display = 'block';
+                return;
+            }
+
+            allMtopRecords = mtops || [];
+            profilesMap = {};
+            (profiles || []).forEach(p => { profilesMap[p.id] = p; });
+
+            if (allMtopRecords.length === 0) {
+                selector.innerHTML = `<option value="">No MTOP records issued yet</option>`;
+                alertBox.className = 'alert alert-info no-print';
+                alertBox.textContent = 'No issued MTOP records found in the registry.';
+                alertBox.style.display = 'block';
+                return;
+            }
+
+            selector.innerHTML = allMtopRecords.map(m => {
+                const opName = formatOfficialOperatorName(profilesMap[m.applicant_id]);
+                const plate = m.vehicles?.plate_number || 'Pending Plate';
+                return `<option value="${m.id}">${escapeHtml(m.mtop_number)} — ${escapeHtml(opName)} (${escapeHtml(plate)}) [${escapeHtml(m.status)}]</option>`;
+            }).join('');
+
+            const params = new URLSearchParams(window.location.search);
+            const paramMtopId = params.get('mtop_id');
+            const paramAppId = params.get('app_id');
+
+            let initialRecord = null;
+            if (paramMtopId) {
+                initialRecord = allMtopRecords.find(m => m.id === paramMtopId);
+            } else if (paramAppId) {
+                initialRecord = allMtopRecords.find(m => m.source_application_id === paramAppId);
+            }
+            if (!initialRecord) {
+                initialRecord = allMtopRecords.find(m => String(m.status || '').toUpperCase() === 'ACTIVE') || allMtopRecords[0];
+            }
+
+            selector.value = initialRecord.id;
+            await renderSelectedMtop(initialRecord.id);
+        }
+
+        async function renderSelectedMtop(mtopId) {
+            const mtop = allMtopRecords.find(m => m.id === mtopId);
+            if (!mtop) return;
+
+            const operatorProfile = profilesMap[mtop.applicant_id] || {};
+            const v = mtop.vehicles || {};
+
+            let sourceApp = null;
+            let paymentRec = null;
+
+            if (mtop.source_application_id) {
+                const [{ data: appData }, { data: payData }] = await Promise.all([
+                    supabase.from('applications').select('*').eq('id', mtop.source_application_id).maybeSingle(),
+                    supabase.from('payments').select('*').eq('application_id', mtop.source_application_id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+                ]);
+                sourceApp = appData;
+                paymentRec = payData;
+            }
+
+            const appNo = sourceApp?.application_number || '—';
+            const appDate = formatSlashDate(sourceApp?.submitted_at || mtop.issue_date);
+            const txType = (sourceApp?.transaction_type || 'NEW').toUpperCase();
+
+            const applicantName = formatOfficialOperatorName(operatorProfile);
+            const franchiseNo = mtop.mtop_number || '—';
+
+            const addressParts = [
+                operatorProfile?.address,
+                operatorProfile?.barangay ? `BRGY. ${operatorProfile.barangay}` : '',
+                'TAYABAS CITY'
+            ].filter(Boolean);
+            const fullAddress = addressParts.join(', ').toUpperCase();
+            const contactNo = operatorProfile?.contact_number || '—';
+
+            const makeVal = [v.make, v.model].filter(Boolean).join(' ').toUpperCase() || '—';
+            const motorNo = (v.motor_number || v.engine_number || '—').toUpperCase();
+            const chassisNo = (v.chassis_number || '—').toUpperCase();
+            const plateNo = (v.plate_number || '-').toUpperCase();
+            const crNo = (v.cr_number || v.certificate_of_registration_no || '-').toUpperCase();
+            const mvFileNo = (v.mv_file_number || '-').toUpperCase();
+
+            const issuedDate = formatSlashDate(mtop.issue_date);
+            const orNumber = paymentRec?.or_number || paymentRec?.official_receipt_number || paymentRec?.receipt_number || '—';
+            const paidDate = formatSlashDate(paymentRec?.paid_at || paymentRec?.payment_date || mtop.issue_date);
+            const rawAmount = paymentRec?.amount ?? paymentRec?.amount_paid ?? paymentRec?.total_amount ?? 735;
+            const formattedAmount = Number(rawAmount).toFixed(2);
+            const renewOnBefore = formatRenewalMonthYear(mtop.expiration_date);
+
+            document.getElementById('certificateDynamicBody').innerHTML = `
+                <!-- Full-Width Operator & Application Rows -->
+                <div class="operator-block">
+                    <div class="operator-row">
+                        <div>
+                            <span>Application No. - </span>
+                            <span class="field-line" style="min-width: 135px; text-align: center;">${escapeHtml(appNo)}</span>
+                            <span> - </span>
+                            <span class="field-line" style="min-width: 115px; text-align: center;">${escapeHtml(appDate)}</span>
+                        </div>
+                        <div>
+                            <span class="field-line" style="min-width: 150px; text-align: center;">${escapeHtml(txType)}</span>
+                        </div>
+                    </div>
+
+                    <div class="operator-row">
+                        <div>
+                            <span>Applicant </span>
+                            <span class="field-line" style="min-width: 270px;">${escapeHtml(applicantName)}</span>
+                        </div>
+                        <div>
+                            <span>Franchise No. </span>
+                            <span class="field-line" style="min-width: 145px; text-align: center;">${escapeHtml(franchiseNo)}</span>
+                        </div>
+                    </div>
+
+                    <div class="operator-single-row">
+                        <span>Address </span>
+                        <span class="field-line" style="min-width: 345px;">${escapeHtml(fullAddress)}</span>
+                    </div>
+
+                    <div class="operator-single-row">
+                        <span>Tel./Mobile No. </span>
+                        <span class="field-line" style="min-width: 195px;">${escapeHtml(contactNo)}</span>
+                    </div>
+                </div>
+
+                <!-- Authorization Statement -->
+                <div class="auth-statement">
+                    APPLICANT IS HEREBY AUTHORIZED TO OPERATE A MOTORIZED TRICYCLE SERVICE
+                    FOR HIRE ON THE ROUTE: WITHIN THE CITY OF TAYABAS USING TRICYCLE/S
+                    DESCRIBED AS FOLLOWS:
+                </div>
+
+                <!-- Tricycle Vehicle Particulars -->
+                <table class="vehicle-table">
+                    <tr>
+                        <td class="v-label">MAKE</td>
+                        <td class="v-val">${escapeHtml(makeVal)}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-label">MOTOR NO</td>
+                        <td class="v-val">${escapeHtml(motorNo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-label">CHASSIS NO</td>
+                        <td class="v-val">${escapeHtml(chassisNo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-label">PLATE NO</td>
+                        <td class="v-val">${escapeHtml(plateNo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-label">CERTIFICATE OF REGISTRATION NO</td>
+                        <td class="v-val">${escapeHtml(crNo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-label">MOTOR VEHICLE FILE NO</td>
+                        <td class="v-val">${escapeHtml(mvFileNo)}</td>
+                    </tr>
+                </table>
+
+                <!-- Subject to the Following Conditions -->
+                <div class="conditions-heading">SUBJECT TO THE FOLLOWING CONDITIONS:</div>
+
+                <div class="condition-row">
+                    <div class="condition-num">1</div>
+                    <div class="condition-body">
+                        Applicant shall comply with the rules and regulations prescribed by the COMMITTEE. Failure to
+                        comply thereof and any of the conditions herein set forth shall be sufficient cause for the suspension
+                        or cancellation of the authority herein granted.
+                    </div>
+                </div>
+
+                <div class="condition-row">
+                    <div class="condition-num">2</div>
+                    <div class="condition-body">
+                        The unit shall be registered as for HIRE with the Land Transportation Office Agency of LUCENA
+                        CITY in accordance with the prescribed rules and regulations;
+                    </div>
+                </div>
+
+                <div class="condition-row">
+                    <div class="condition-num">3</div>
+                    <div class="condition-body">
+                        Within the authorized route, applicant shall be charge the following fare rate passenger per trip:
+                        <div class="fare-block">
+                            <div><span class="fare-amount">20.00</span> for the first kilometer</div>
+                            <div><span class="fare-amount">5.00</span> for each succeeding kilometer</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="condition-row">
+                    <div class="condition-num">4</div>
+                    <div class="condition-body">
+                        This Special Authority shall be valid for ONE YEAR per Municipal Ordinance No. 01-04 Series of
+                        2001 dated February 19, 2001 as amended by Municipal Ordinace No. 03-01 Series of 2003
+                        dated February 17, 2003.
+                    </div>
+                </div>
+
+                <div class="condition-row">
+                    <div class="condition-num">5</div>
+                    <div class="condition-body">
+                        Without previous authority from the COMMITTEE, operator shall not increase, transfer, drop
+                        and/or substitute unit/s as well as suspend or abandon the service herein authorized, otherwise the
+                        authority herein granted shall declare forfeited or cancelled.
+                    </div>
+                </div>
+
+                <div class="condition-row">
+                    <div class="condition-num">6</div>
+                    <div class="condition-body">
+                        Applicant/operator shall pay the office of the Municipal Treasurer annual fees and charges in the
+                        amount detailed herein, within the first twenty days of the month based on the ending number of
+                        LTO registration of the motor vehicle concerned, subject to penalty and surcharge in case of the late
+                        payment;
+
+                        <div class="fees-remarks-grid">
+                            <div class="fees-col">
+                                <table class="fees-table">
+                                    <tr><td>Franchise Fee</td><td class="fee-amt">150.00</td></tr>
+                                    <tr><td>Filing Fee</td><td class="fee-amt">150.00</td></tr>
+                                    <tr><td>Supervision Fee</td><td class="fee-amt">160.00</td></tr>
+                                    <tr><td>Occupation Fee</td><td class="fee-amt">100.00</td></tr>
+                                    <tr><td>Identification Card(if applicable)</td><td class="fee-amt">100.00</td></tr>
+                                    <tr><td>Body No.(if applicable)</td><td class="fee-amt">75.00</td></tr>
+                                    <tr><td>Fair Adjustment Fee(if applicable)</td><td class="fee-amt">100.00</td></tr>
+                                </table>
+                            </div>
+                            <div class="remarks-col">
+                                <div class="remarks-title">REMARKS</div>
+                                <div>
+                                    Note: <strong>THIS MOTORIZED TRICYCLE OPERATOR'S PERMIT (MTOP) IS
+                                    PROVISIONAL SUBJECT TO THE SUBMISSION OF CERTIFICATE OF REGISTRATION OF THE
+                                    OWNER AND LATEST OFFICIAL RECEIPT FROM LAND TRANSPORTATION OFFICE EVIDENCING
+                                    PAYMENT FOR THE CURRENT YEAR. THIS MTOP IS VALID FOR A PERIOD OF SIX (6)
+                                    MONTHS UNLESS RENEWED BY THIS</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Issuance & Payment Footer -->
+                <div class="issued-row">
+                    <span>ISSUED THIS </span>
+                    <span class="field-line" style="min-width: 130px; text-align: center;">${escapeHtml(issuedDate)}</span>
+                </div>
+
+                <div class="footer-split">
+                    <div class="paid-under-box">
+                        <div>PAID UNDER</div>
+                        <table>
+                            <tr>
+                                <td class="p-label">O.R. No</td>
+                                <td class="p-val">${escapeHtml(orNumber)}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-label">On:</td>
+                                <td class="p-val">${escapeHtml(paidDate)}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-label">Amount:</td>
+                                <td class="p-val">${escapeHtml(formattedAmount)}</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="signatory-box">
+                        <div class="signatory-name">BENILDA O. DE GUZMAN</div>
+                        <div class="signatory-title">Chairman, Tayabas Tricycle Franchising Regulatory Committee</div>
+                    </div>
+                </div>
+
+                <div class="renewal-notice">
+                    Please be inform that you need to renew this on/before <strong>${escapeHtml(renewOnBefore)}</strong>.
+                </div>
+            `;
+
+            document.getElementById('permitWrapper').style.display = 'block';
+            document.getElementById('btnPrintPermit').disabled = false;
+        }
+    </script>
+</body>
+</html>

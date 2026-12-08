@@ -173,7 +173,7 @@
                 <div class="card-body">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold mb-1">Search MTOP / Operator / Driver / Plate</label>
+                            <label class="form-label small fw-bold mb-1">Search MTOP / Operator / Plate</label>
                             <input type="text" id="filterMtopSearch" class="form-control form-control-sm" placeholder="e.g., TAYABAS-MTOP, Shelby, ADAW1541...">
                         </div>
                         <div class="col-md-3">
@@ -211,7 +211,6 @@
                                 <tr>
                                     <th>MTOP Number</th>
                                     <th id="mtopOperatorColHeader">Operator</th>
-                                    <th>Assigned Driver</th>
                                     <th>Barangay / Address</th>
                                     <th>Tricycle Unit &amp; Plate</th>
                                     <th>Validity Period</th>
@@ -219,7 +218,7 @@
                                 </tr>
                             </thead>
                             <tbody id="mtopTableBody">
-                                <tr><td colspan="7" class="text-center py-4 text-muted">Loading franchise registry...</td></tr>
+                                <tr><td colspan="6" class="text-center py-4 text-muted">Loading franchise registry...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -233,8 +232,8 @@
                 <div class="card-body">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-5">
-                            <label class="form-label small fw-bold mb-1">Search Operator / Code / Plate / Driver</label>
-                            <input type="text" id="filterOpSearch" class="form-control form-control-sm" placeholder="Search operator name, OP code, driver name, or plate...">
+                            <label class="form-label small fw-bold mb-1">Search Operator / ID / Plate</label>
+                            <input type="text" id="filterOpSearch" class="form-control form-control-sm" placeholder="Search operator name, ID, or plate...">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label small fw-bold mb-1">Barangay</label>
@@ -261,7 +260,7 @@
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="mb-0 fw-bold">Registered Franchise Operators &amp; Assigned Units</h6>
-                        <div class="small text-muted">Click any operator's name to inspect all registered tricycle units, MTOP statuses, and assigned drivers.</div>
+                        <div class="small text-muted">Click any operator's name to inspect all registered tricycle units and MTOP statuses.</div>
                     </div>
                     <span class="badge bg-primary" id="opResultCount">0 operator(s)</span>
                 </div>
@@ -270,16 +269,15 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Operator Code</th>
+                                    <th>Operator ID</th>
                                     <th>Operator Name</th>
                                     <th>Barangay &amp; Contact</th>
                                     <th>Registered Units</th>
-                                    <th>Assigned Drivers</th>
                                     <th class="text-end no-print">Fleet Details</th>
                                 </tr>
                             </thead>
                             <tbody id="operatorsTableBody">
-                                <tr><td colspan="6" class="text-center py-4 text-muted">Loading operators directory...</td></tr>
+                                <tr><td colspan="5" class="text-center py-4 text-muted">Loading operators directory...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -429,13 +427,13 @@
         </div>
     </div>
 
-    <!-- Operator Fleet & Drivers Modal -->
+    <!-- Operator Fleet Modal -->
     <div class="modal fade" id="operatorFleetModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content">
                 <div class="modal-header bg-dark text-white">
                     <div>
-                        <h5 class="modal-title fw-bold mb-0" id="opModalTitle">Operator Fleet &amp; Drivers</h5>
+                        <h5 class="modal-title fw-bold mb-0" id="opModalTitle">Operator Fleet</h5>
                         <div class="small text-light opacity-75" id="opModalSubtitle"></div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -496,7 +494,7 @@
                 subtitle: 'Submitted applications for TFRB documentary review, registered operators, and franchise reference records.',
                 tabs: ['applications', 'operators', 'franchise'],
                 defaultTab: 'applications',
-                appStatuses: ['SUBMITTED', 'REJECTED'],
+                appStatuses: ['SUBMITTED', 'REJECTED', 'EXPIRED'],
                 appSectionTitle: 'TFRB Documentary Verification Report'
             },
             'CTMO': {
@@ -506,7 +504,7 @@
                 subtitle: 'Registered tricycle units, operator fleets, inspected unit photos, and CTMO inspection pipeline.',
                 tabs: ['franchise', 'operators', 'applications'],
                 defaultTab: 'franchise',
-                appStatuses: ['FOR_INSPECTION', 'FOR_REINSPECTION', 'INSPECTION_FAILED'],
+                appStatuses: ['FOR_INSPECTION', 'FOR_REINSPECTION', 'INSPECTION_FAILED', 'EXPIRED'],
                 appSectionTitle: 'CTMO Unit Inspection Pipeline Report'
             },
             'CTO': {
@@ -516,7 +514,7 @@
                 subtitle: "City Treasurer's Office payment collections, O.R. records, operator directory, and payment queue.",
                 tabs: ['collections', 'operators', 'applications'],
                 defaultTab: 'collections',
-                appStatuses: ['FOR_PAYMENT', 'FOR_APPROVAL', 'APPROVED'],
+                appStatuses: ['FOR_PAYMENT', 'FOR_APPROVAL', 'APPROVED', 'EXPIRED'],
                 appSectionTitle: 'CTO Fee Assessment & Paid Applications'
             },
             'CMO': {
@@ -526,7 +524,7 @@
                 subtitle: 'Authorized MTOP masterlist, operator fleets, and executive approval records.',
                 tabs: ['franchise', 'operators', 'applications'],
                 defaultTab: 'franchise',
-                appStatuses: ['FOR_APPROVAL', 'APPROVED', 'REJECTED'],
+                appStatuses: ['FOR_APPROVAL', 'APPROVED', 'REJECTED', 'EXPIRED'],
                 appSectionTitle: "CMO Mayor's Approval Decisions Report"
             }
         };
@@ -539,7 +537,8 @@
             'FOR_APPROVAL': 'FOR_APPROVAL (CMO)',
             'APPROVED': 'APPROVED',
             'REJECTED': 'REJECTED',
-            'INSPECTION_FAILED': 'INSPECTION_FAILED'
+            'INSPECTION_FAILED': 'INSPECTION_FAILED',
+            'EXPIRED': 'EXPIRED'
         };
 
         function getActiveRoleConfig() {
@@ -558,6 +557,11 @@
                 .replace(/'/g, '&#39;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;');
+        }
+
+        function getShortOperatorCode(userId) {
+            const clean = String(userId || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+            return clean ? `OP-${clean}` : 'OPERATOR';
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -690,20 +694,9 @@
             return full || p.email || 'Unknown Operator';
         }
 
-        function getVehicleDriverLabel(v, operatorId) {
-            if (!v) return 'Unassigned';
-            if (v.driver_full_name && v.driver_full_name.trim()) {
-                return v.driver_full_name.trim();
-            }
-            if (v.is_operator_driven !== false) {
-                return `${getOperatorFullName(operatorId)} (Operator)`;
-            }
-            return 'Unassigned';
-        }
-
         function renderOperatorLinkHtml(operatorId) {
             const opName = getOperatorFullName(operatorId);
-            return `<a href="javascript:void(0)" class="fw-semibold text-dark operator-link" title="Click to view all units & drivers of ${escapeAttr(opName)}" onclick="openOperatorFleetModal('${escapeAttr(operatorId)}')">${escapeAttr(opName)}</a>`;
+            return `<a href="javascript:void(0)" class="fw-semibold text-dark operator-link" title="Click to view all units of ${escapeAttr(opName)}" onclick="openOperatorFleetModal('${escapeAttr(operatorId)}')">${escapeAttr(opName)}</a>`;
         }
 
         function formatCurrency(val) {
@@ -894,8 +887,8 @@
             const opMap = {};
 
             for (const p of profilesList || []) {
-                const role = String(p.account_type || 'CITIZEN').toUpperCase();
-                if (role !== 'CITIZEN') continue;
+                const role = String(p.account_type || 'APPLICANT').toUpperCase();
+                if (role !== 'APPLICANT') continue;
                 opMap[p.id] = {
                     profile: p,
                     units: []
@@ -921,8 +914,7 @@
                 const linkedMtop = latestMtopByVehicle[v.id] || null;
                 opMap[opId].units.push({
                     vehicle: v,
-                    mtop: linkedMtop,
-                    driverName: getVehicleDriverLabel(v, opId)
+                    mtop: linkedMtop
                 });
             }
 
@@ -937,7 +929,7 @@
             const units = entry?.units || [];
             const fullName = getOperatorFullName(operatorId);
 
-            document.getElementById('opModalTitle').textContent = `${fullName} (${prof.operator_code || 'OPERATOR'})`;
+            document.getElementById('opModalTitle').textContent = `${fullName} — Franchise Operator`;
             document.getElementById('opModalSubtitle').textContent =
                 `${[prof.barangay ? `Brgy. ${prof.barangay}` : '', prof.address, 'Tayabas City'].filter(Boolean).join(', ')} • Contact: ${prof.contact_number || 'N/A'}`;
 
@@ -949,7 +941,7 @@
             } else {
                 body.innerHTML = `
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="fw-bold text-dark">Registered Tricycle Units &amp; Assigned Drivers (${units.length})</span>
+                        <span class="fw-bold text-dark">Registered Tricycle Units (${units.length})</span>
                         <span class="badge bg-success">${units.filter(u => String(u.mtop?.status || u.vehicle.status || '').toUpperCase() === 'ACTIVE').length} Active Unit(s)</span>
                     </div>
                     <div class="table-responsive">
@@ -960,7 +952,6 @@
                                     <th>Plate / MV File</th>
                                     <th>Make / Model &amp; Color</th>
                                     <th>MTOP Number &amp; Validity</th>
-                                    <th>Assigned Driver</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
@@ -987,10 +978,6 @@
                                             : `<td><span class="unit-thumb-placeholder"><i class="bi bi-camera"></i><span>No photo</span></span></td>`;
                                     }
 
-                                    const driverBadge = v.is_operator_driven === false
-                                        ? `<span class="badge bg-primary-subtle text-primary border mb-1">Hired Driver</span>`
-                                        : `<span class="badge bg-secondary-subtle text-dark border mb-1">Operator-Driven</span>`;
-
                                     return `
                                         <tr>
                                             ${photoCell}
@@ -1005,12 +992,6 @@
                                             <td>
                                                 <div class="fw-bold font-monospace">${escapeAttr(m?.mtop_number || 'No MTOP Issued')}</div>
                                                 <div class="small text-muted">${m ? `${m.issue_date} to ${m.expiration_date}` : '—'}</div>
-                                            </td>
-                                            <td>
-                                                ${driverBadge}
-                                                <div class="fw-semibold">${escapeAttr(u.driverName)}</div>
-                                                ${v.driver_license_number ? `<div class="small text-muted">Lic: ${escapeAttr(v.driver_license_number)}</div>` : ''}
-                                                ${v.driver_contact_number ? `<div class="small text-muted">${escapeAttr(v.driver_contact_number)}</div>` : ''}
                                             </td>
                                             <td><span class="badge ${badgeCls}">${escapeAttr(effectiveStatus)}</span></td>
                                         </tr>
@@ -1038,7 +1019,10 @@
             }
 
             try {
-                await supabase.rpc('sync_expired_mtops');
+                await Promise.all([
+                    supabase.rpc('sync_expired_mtops'),
+                    supabase.rpc('sync_expired_applications')
+                ]);
 
                 const cfg = getActiveRoleConfig();
 
@@ -1056,7 +1040,7 @@
                     cfg.tabs.includes('collections')
                         ? supabase.from('payments').select('*').order('created_at', { ascending: false })
                         : Promise.resolve({ data: [] }),
-                    supabase.from('profiles').select('id, account_type, operator_code, first_name, middle_name, last_name, suffix, email, contact_number, barangay, address'),
+                    supabase.from('profiles').select('id, account_type, first_name, middle_name, last_name, suffix, email, contact_number, barangay, address'),
                     supabase.from('vehicles').select('*').order('created_at', { ascending: false }),
                     canViewUnitPhotos()
                         ? supabase
@@ -1148,7 +1132,7 @@
             let cards = [];
 
             if (currentRole === 'ADMIN') {
-                const terminal = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED', 'DRAFT'];
+                const terminal = ['APPROVED', 'REJECTED', 'CANCELLED', 'INSPECTION_FAILED', 'EXPIRED', 'DRAFT'];
                 const inProcessCount = allApps.filter(a => !terminal.includes((a.current_status || '').toUpperCase())).length;
                 const totalRev = allPayments.reduce((sum, p) => sum + Number(p.amount ?? p.amount_paid ?? 0), 0);
 
@@ -1239,7 +1223,6 @@
                     const haystack = [
                         m.mtop_number,
                         getOperatorFullName(m.applicant_id),
-                        getVehicleDriverLabel(v, m.applicant_id),
                         v.plate_number,
                         v.make,
                         v.model,
@@ -1254,7 +1237,7 @@
             const tbody = document.getElementById('mtopTableBody');
 
             if (filteredMtops.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No MTOP franchise records match the selected filters.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No MTOP franchise records match the selected filters.</td></tr>`;
                 return;
             }
 
@@ -1264,7 +1247,6 @@
                 const prof = profilesMap[m.applicant_id] || {};
                 const v = vehiclesMap[m.vehicle_id] || {};
                 const operatorName = getOperatorFullName(m.applicant_id);
-                const driverName = getVehicleDriverLabel(v, m.applicant_id);
                 const st = (m.status || '').toUpperCase();
 
                 let badgeCls = 'bg-secondary';
@@ -1291,10 +1273,6 @@
                     <tr>
                         <td class="fw-bold font-monospace">${escapeAttr(m.mtop_number)}</td>
                         <td>${operatorCellHtml}</td>
-                        <td class="small">
-                            <div class="fw-semibold">${escapeAttr(driverName)}</div>
-                            ${v.driver_license_number ? `<div class="text-muted">Lic: ${escapeAttr(v.driver_license_number)}</div>` : ''}
-                        </td>
                         <td class="small">${escapeAttr(addr)}</td>
                         <td>
                             <div class="fw-bold">${escapeAttr(v.plate_number || 'N/A')}</div>
@@ -1326,15 +1304,14 @@
 
                 if (q) {
                     const haystack = [
-                        prof.operator_code,
+                        getShortOperatorCode(prof.id),
                         getOperatorFullName(prof.id),
                         prof.barangay,
                         prof.contact_number,
                         ...entry.units.map(u => [
                             u.vehicle.plate_number,
                             u.vehicle.mv_file_number,
-                            u.mtop?.mtop_number,
-                            u.driverName
+                            u.mtop?.mtop_number
                         ].join(' '))
                     ].join(' ').toLowerCase();
                     if (!haystack.includes(q)) return false;
@@ -1346,7 +1323,7 @@
             const tbody = document.getElementById('operatorsTableBody');
 
             if (filteredOperators.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No operators match the selected filters.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No operators match the selected filters.</td></tr>`;
                 return;
             }
 
@@ -1365,14 +1342,9 @@
                     }).join('') + (units.length > 3 ? `<span class="badge bg-secondary">+${units.length - 3} more</span>` : '')
                     : `<span class="text-muted small">No units yet</span>`;
 
-                const distinctDrivers = Array.from(new Set(units.map(u => u.driverName).filter(Boolean)));
-                const driversSummary = distinctDrivers.length > 0
-                    ? distinctDrivers.slice(0, 2).map(d => escapeAttr(d)).join(', ') + (distinctDrivers.length > 2 ? ` (+${distinctDrivers.length - 2} more)` : '')
-                    : '—';
-
                 return `
                     <tr>
-                        <td class="fw-bold font-monospace">${escapeAttr(prof.operator_code || '—')}</td>
+                        <td class="fw-bold font-monospace">${escapeAttr(getShortOperatorCode(prof.id))}</td>
                         <td>
                             <a href="javascript:void(0)" class="fw-bold text-primary operator-link" onclick="openOperatorFleetModal('${escapeAttr(prof.id)}')">
                                 ${escapeAttr(opName)}
@@ -1384,10 +1356,9 @@
                             <div class="text-muted">${escapeAttr(prof.contact_number || 'No contact')}</div>
                         </td>
                         <td>${unitBadges}</td>
-                        <td class="small">${driversSummary}</td>
                         <td class="text-end no-print">
                             <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openOperatorFleetModal('${escapeAttr(prof.id)}')">
-                                <i class="bi bi-eye"></i> View Units &amp; Drivers
+                                <i class="bi bi-eye"></i> View Units
                             </button>
                         </td>
                     </tr>
@@ -1440,9 +1411,11 @@
             tbody.innerHTML = filteredApps.map(a => {
                 const v = vehiclesMap[a.vehicle_id] || {};
                 const operatorName = getOperatorFullName(a.applicant_id);
-                const badgeHtml = typeof getStatusBadge === 'function'
-                    ? getStatusBadge(a.current_status)
-                    : `<span class="badge bg-primary">${escapeAttr(a.current_status)}</span>`;
+                const badgeHtml = String(a.current_status || '').toUpperCase() === 'EXPIRED'
+                    ? `<span class="badge bg-danger">EXPIRED</span>`
+                    : (typeof getStatusBadge === 'function'
+                        ? getStatusBadge(a.current_status)
+                        : `<span class="badge bg-primary">${escapeAttr(a.current_status)}</span>`);
                 const formattedDt = typeof formatDate === 'function'
                     ? formatDate(a.submitted_at || a.created_at)
                     : (a.submitted_at || a.created_at || '').slice(0, 10);
@@ -1543,14 +1516,13 @@
 
             if (activeTab === 'franchise') {
                 filename = `tayabas_mtop_registry_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
-                headers = ['MTOP Number', 'Operator Name', 'Assigned Driver', 'Barangay', 'Plate Number', 'Make/Model', 'Issue Date', 'Expiration Date', 'Status'];
+                headers = ['MTOP Number', 'Operator Name', 'Barangay', 'Plate Number', 'Make/Model', 'Issue Date', 'Expiration Date', 'Status'];
                 rows = filteredMtops.map(m => {
                     const prof = profilesMap[m.applicant_id] || {};
                     const v = vehiclesMap[m.vehicle_id] || {};
                     return [
                         m.mtop_number,
                         getOperatorFullName(m.applicant_id),
-                        getVehicleDriverLabel(v, m.applicant_id),
                         prof.barangay || '',
                         v.plate_number || '',
                         [v.make, v.model].filter(Boolean).join(' '),
@@ -1561,17 +1533,16 @@
                 });
             } else if (activeTab === 'operators') {
                 filename = `tayabas_operators_fleet_${officeTag}_${new Date().toISOString().slice(0, 10)}.csv`;
-                headers = ['Operator Code', 'Operator Name', 'Barangay', 'Contact Number', 'Total Units', 'Plates / MV Files', 'Assigned Drivers'];
+                headers = ['Operator ID', 'Operator Name', 'Barangay', 'Contact Number', 'Total Units', 'Plates / MV Files'];
                 rows = filteredOperators.map(entry => {
                     const prof = entry.profile;
                     return [
-                        prof.operator_code || '',
+                        getShortOperatorCode(prof.id),
                         getOperatorFullName(prof.id),
                         prof.barangay || '',
                         prof.contact_number || '',
                         entry.units.length,
-                        entry.units.map(u => u.vehicle.plate_number || u.vehicle.mv_file_number || 'Pending').join(' | '),
-                        entry.units.map(u => u.driverName).join(' | ')
+                        entry.units.map(u => u.vehicle.plate_number || u.vehicle.mv_file_number || 'Pending').join(' | ')
                     ];
                 });
             } else if (activeTab === 'applications') {

@@ -7,6 +7,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .tricycle-icon {
+            width: 1.15em;
+            height: 1.15em;
+            vertical-align: -0.18em;
+            display: inline-block;
+        }
+    </style>
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
@@ -30,7 +38,21 @@
             <!-- Section 1: Tricycle Unit Details -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-bicycle"></i> 1. Tricycle Unit Information</h5>
+                    <h5 class="mb-0 fw-bold text-primary">
+                        <svg class="tricycle-icon me-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <!-- Canopy & Sidecar Cabin -->
+                            <path d="M5 14v-4a3 3 0 0 1 3-3h6l4 7" />
+                            <!-- Roof Rack / Top Bar -->
+                            <path d="M9 7V4" />
+                            <path d="M7 4h5" />
+                            <!-- Lower Chassis -->
+                            <path d="M5 14h14" />
+                            <!-- Rear & Front Wheels -->
+                            <circle cx="7" cy="17" r="2.5" />
+                            <circle cx="17" cy="17" r="2.5" />
+                        </svg>
+                        Tricycle Unit Information
+                    </h5>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
@@ -69,42 +91,6 @@
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Chassis Number <span class="text-danger">*</span></label>
                             <input type="text" id="chassisNumber" class="form-control text-uppercase" required placeholder="Enter exact Chassis Number from CR">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section 1B: Assigned Tricycle Driver -->
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold text-primary"><i class="bi bi-person-badge"></i> Assigned Tricycle Driver</h5>
-                </div>
-                <div class="card-body">
-                    <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="isOperatorDriven" checked>
-                        <label class="form-check-label fw-bold" for="isOperatorDriven">
-                            Operator is also the driver of this unit
-                        </label>
-                        <div class="form-text">Uncheck if you are assigning a hired driver to operate this specific tricycle.</div>
-                    </div>
-
-                    <div id="operatorDrivenNotice" class="alert alert-info py-2 px-3 small mb-0">
-                        <i class="bi bi-info-circle-fill"></i>
-                        <strong>Operator-Driven Unit:</strong> <span id="operatorDriverPreviewText">Your registered profile name will be recorded as the driver for this tricycle.</span>
-                    </div>
-
-                    <div id="hiredDriverFields" class="row g-3" style="display: none;">
-                        <div class="col-md-5">
-                            <label class="form-label fw-bold">Driver's Full Name <span class="text-danger">*</span></label>
-                            <input type="text" id="driverFullName" class="form-control" placeholder="e.g., Pedro M. Santos Jr.">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Driver's License Number <span class="text-danger">*</span></label>
-                            <input type="text" id="driverLicenseNumber" class="form-control text-uppercase" placeholder="e.g., D04-12-345678">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">Driver's Contact <span class="text-muted small">(Optional)</span></label>
-                            <input type="text" id="driverContactNumber" class="form-control" placeholder="e.g., 0919-555-0188">
                         </div>
                     </div>
                 </div>
@@ -160,7 +146,6 @@
         const ALLOWED_DOC_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
 
         let currentUser = null;
-        let operatorProfile = null;
 
         function generateSafeUuid() {
             if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -173,37 +158,6 @@
             });
         }
 
-        function getOperatorFullName() {
-            if (!operatorProfile) return currentUser?.email || 'Operator';
-            const full = [
-                operatorProfile.first_name,
-                operatorProfile.middle_name,
-                operatorProfile.last_name,
-                operatorProfile.suffix
-            ].filter(Boolean).join(' ').trim();
-            return full || operatorProfile.email || 'Operator';
-        }
-
-        function toggleDriverFields() {
-            const isOpDriven = document.getElementById('isOperatorDriven').checked;
-            const noticeEl = document.getElementById('operatorDrivenNotice');
-            const hiredEl = document.getElementById('hiredDriverFields');
-            const nameInput = document.getElementById('driverFullName');
-            const licInput = document.getElementById('driverLicenseNumber');
-
-            noticeEl.style.display = isOpDriven ? 'block' : 'none';
-            hiredEl.style.display = isOpDriven ? 'none' : 'flex';
-            nameInput.required = !isOpDriven;
-            licInput.required = !isOpDriven;
-
-            if (isOpDriven) {
-                const opName = getOperatorFullName();
-                const opContact = operatorProfile?.contact_number ? ` (${operatorProfile.contact_number})` : '';
-                document.getElementById('operatorDriverPreviewText').textContent =
-                    `${opName}${opContact} will be recorded as the authorized driver for this tricycle.`;
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { user }, error } = await supabase.auth.getUser();
             if (!user || error) {
@@ -211,16 +165,6 @@
                 return;
             }
             currentUser = user;
-
-            const { data: prof } = await supabase
-                .from('profiles')
-                .select('id, first_name, middle_name, last_name, suffix, email, contact_number')
-                .eq('id', currentUser.id)
-                .maybeSingle();
-            operatorProfile = prof || null;
-
-            document.getElementById('isOperatorDriven').addEventListener('change', toggleDriverFields);
-            toggleDriverFields();
 
             try {
                 const state = await getApplicantEligibilityState(currentUser.id);
@@ -309,24 +253,6 @@
                     throw new Error('Please enter the LTO MV File Number.');
                 }
 
-                const isOpDriven = document.getElementById('isOperatorDriven').checked;
-                let driverFullName = getOperatorFullName();
-                let driverLicenseNumber = null;
-                let driverContactNumber = operatorProfile?.contact_number || null;
-
-                if (!isOpDriven) {
-                    driverFullName = document.getElementById('driverFullName').value.trim();
-                    driverLicenseNumber = document.getElementById('driverLicenseNumber').value.trim().toUpperCase();
-                    driverContactNumber = document.getElementById('driverContactNumber').value.trim() || null;
-
-                    if (!driverFullName) {
-                        throw new Error("Please enter the hired driver's full name.");
-                    }
-                    if (!driverLicenseNumber) {
-                        throw new Error("Please enter the hired driver's license number.");
-                    }
-                }
-
                 const plateVal = document.getElementById('plateNumber').value.trim().toUpperCase() || null;
 
                 const fOrcr = document.getElementById('docOrcr').files[0];
@@ -355,10 +281,6 @@
                         motor_number: document.getElementById('motorNumber').value.trim().toUpperCase() || null,
                         engine_number: document.getElementById('engineNumber').value.trim().toUpperCase(),
                         chassis_number: document.getElementById('chassisNumber').value.trim().toUpperCase(),
-                        is_operator_driven: isOpDriven,
-                        driver_full_name: driverFullName,
-                        driver_license_number: driverLicenseNumber,
-                        driver_contact_number: driverContactNumber,
                         status: 'ACTIVE'
                     })
                     .select('id')
